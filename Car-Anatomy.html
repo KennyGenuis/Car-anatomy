@@ -1,0 +1,3172 @@
+<html lang="en" class="scroll-smooth"><head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Car Anatomy — Explore how cars are built</title>
+<meta name="description" content="Explore how cars are built. Take the 2021 BMW M4 Competition (G82) apart in 3D, read its performance figures and start its engine.">
+<meta name="theme-color" content="#080808">
+<!-- Link previews (Facebook, LinkedIn, iMessage, Slack, X …).
+     When the site is live, change og-image.jpg to its full address, e.g. https://your-domain.com/og-image.jpg,
+     and add <meta property="og:url" content="https://your-domain.com/">. Most apps need the full address to show the image. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Car Anatomy">
+<meta property="og:title" content="Car Anatomy — Explore how cars are built">
+<meta property="og:description" content="Take real cars apart in 3D, read their performance figures and hear their engines. Featured: 2021 BMW M4 Competition (G82).">
+<meta property="og:image" content="og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A black 2021 BMW M4 Competition beside the headline Explore how cars are built.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Car Anatomy — Explore how cars are built">
+<meta name="twitter:description" content="Take real cars apart in 3D, read their performance figures and hear their engines. Featured: 2021 BMW M4 Competition (G82).">
+<meta name="twitter:image" content="og-image.jpg">
+
+<!-- Every car (model, specs, hotspots, cameras, audio) lives in cars.js -->
+<script src="cars.js"></script>
+<script>
+/* Pick the car to show: ?car=<id> in the address, otherwise the featured car. */
+(function () {
+  var cars = (window.CAR_ANATOMY_CARS || []).filter(Boolean);
+  var want = new URLSearchParams(location.search).get('car');
+  var featured = cars.filter(function (c) { return c.featured; })[0] || cars[0] || null;
+  var selected = cars.filter(function (c) { return c.id === want; })[0] || featured;
+  var has = {
+    anatomy: !!(selected && selected.anatomy && selected.anatomy.model),
+    engine: !!(selected && selected.engine),
+    specs: !!(selected && selected.specs),
+    compare: cars.length >= 2
+  };
+  window.CarAnatomy = { cars: cars, featured: featured, selected: selected, has: has,
+    // link to a section for a given car (same page; reloads only when switching car)
+    href: function (car, hash) { return (car === selected ? '' : '?car=' + encodeURIComponent(car.id)) + (hash || ''); } };
+  var root = document.documentElement;
+  Object.keys(has).forEach(function (k) { root.setAttribute('data-has-' + k, has[k] ? 'yes' : 'no'); });
+})();
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+  }
+}
+</script>
+
+
+<style>
+body {
+background-color: #080808;
+color: #E0E0E0;
+font-family: 'JetBrains Mono', monospace;
+cursor: crosshair;
+}
+.font-display {
+font-family: 'Syne', sans-serif;
+}
+/* Custom scrollbar to match aesthetic */
+::-webkit-scrollbar {
+width: 4px;
+}
+::-webkit-scrollbar-track {
+background: #080808;
+}
+::-webkit-scrollbar-thumb {
+background: #333333;
+}
+::-webkit-scrollbar-thumb:hover {
+background: #CCFF00;
+}
+.clip-notch {
+clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+}
+.grid-bg {
+background-image: linear-gradient(to right, #1a1a1a 1px, transparent 1px),
+linear-gradient(to bottom, #1a1a1a 1px, transparent 1px);
+background-size: 40px 40px;
+}
+
+/* ===== ANATOMY (3D exploded view) ===== */
+#anatomyCanvas { opacity: 0; transition: opacity 1.4s cubic-bezier(.2,.7,.2,1); }
+#anatomyCanvas.is-ready { opacity: 1; }
+.ch-panel {
+position: absolute;
+left: 1rem; right: 1rem; bottom: 6.5rem;
+padding: 1.35rem 1.25rem 1.15rem;
+background: rgba(8,8,8,.66);
+-webkit-backdrop-filter: blur(8px);
+backdrop-filter: blur(8px);
+border: 1px solid #333333;
+opacity: 0;
+pointer-events: none;
+transform: translateY(var(--ty, 0px));
+will-change: opacity, transform, filter;
+}
+@media (min-width: 768px) {
+.ch-panel {
+top: 50%; bottom: auto;
+width: min(29rem, 36vw);
+padding: 2.1rem 2rem 1.7rem;
+transform: translateY(calc(-50% + var(--ty, 0px)));
+}
+.ch-panel[data-side="left"] { left: 3rem; right: auto; }
+.ch-panel[data-side="right"] { right: 4.75rem; left: auto; }
+}
+.rail-tick {
+display: flex; align-items: center; justify-content: flex-end; gap: .7rem;
+background: none; padding: 3px 0; color: #444;
+font-size: 10px; letter-spacing: .2em; cursor: pointer;
+transition: color .4s;
+}
+.rail-tick i { display: block; width: 14px; height: 1px; background: #333; transition: width .5s cubic-bezier(.2,.7,.2,1), background .4s; }
+.rail-tick:hover { color: #E0E0E0; }
+.rail-tick.on { color: #CCFF00; }
+.rail-tick.on i { width: 34px; background: #CCFF00; }
+#anatomyLoader { transition: opacity .9s ease, visibility .9s; }
+#anatomyLoader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+#aGroup { transition: none; }
+#aRing { transform-box: fill-box; transform-origin: center; animation: aPulse 2s ease-out infinite; }
+@keyframes aPulse { 0% { transform: scale(.5); opacity: .9; } 100% { transform: scale(1.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #aRing { animation: none; } }
+
+/* ===== INSPECT MODE ===== */
+.ins-enter { position: absolute; top: 5rem; right: 1.5rem; z-index: 15; display: inline-flex; align-items: center; gap: .6rem;
+  background: #CCFF00; color: #000; font-size: 10px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase;
+  padding: .7rem 1rem; border: 1px solid #CCFF00; cursor: pointer; transition: background .3s, color .3s, opacity .5s; }
+.ins-enter:hover, .ins-enter:focus-visible { background: #080808; color: #CCFF00; }
+.ins-enter[disabled] { opacity: 0; pointer-events: none; }
+@media (min-width: 768px) { .ins-enter { right: 3rem; font-size: 11px; } }
+#anatomyStage.is-inspecting { position: fixed !important; inset: 0; z-index: 60; height: 100vh; height: 100dvh; background: #080808; }
+#anatomyStage.is-inspecting .ana-hud,
+#anatomyStage.is-inspecting #anatomyPanels,
+#anatomyStage.is-inspecting #anatomyRail,
+#anatomyStage.is-inspecting #anatomyLines,
+#anatomyStage.is-inspecting .ins-enter { display: none !important; }
+#anatomyStage.is-inspecting #anatomyCanvas { touch-action: none; cursor: grab; }
+#anatomyStage.is-inspecting #anatomyCanvas.is-dragging { cursor: grabbing; }
+#anatomyCanvas:focus-visible { outline: 1px solid #CCFF00; outline-offset: -6px; }
+#inspectUI { display: none; }
+#anatomyStage.is-inspecting #inspectUI { display: block; }
+.ins-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 40px; padding: .55rem .9rem;
+  background: rgba(8,8,8,.78); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid #333;
+  color: #E0E0E0; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; cursor: pointer; white-space: nowrap;
+  transition: border-color .25s, color .25s, background .25s; }
+.ins-btn:hover { border-color: #CCFF00; color: #CCFF00; }
+.ins-btn:focus-visible { outline: 2px solid #CCFF00; outline-offset: 2px; }
+.ins-btn[aria-pressed="true"] { background: #CCFF00; color: #000; border-color: #CCFF00; }
+.ins-btn.is-primary { background: #CCFF00; color: #000; border-color: #CCFF00; font-weight: 700; }
+.ins-btn.is-primary:hover { background: #080808; color: #CCFF00; }
+.ins-top { position: absolute; top: 1rem; right: 1rem; z-index: 20; display: flex; gap: .5rem; }
+.ins-top .ins-sep { width: 1px; background: #333; margin: .35rem .1rem; }
+/* phones + narrow windows: the top buttons become icon-only (the text stays for screen readers) */
+@media (max-width: 767px) { .ins-top { gap: .35rem; left: 1rem; justify-content: flex-end; } }
+@media (max-width: 1099px) {
+  .ins-top .ins-btn { padding: .55rem; min-width: 40px; }
+  .ins-top .ins-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.ins-toast { position: absolute; top: 4.2rem; right: 1rem; z-index: 21; padding: .5rem .8rem; background: #CCFF00; color: #000; font-size: 11px;
+  letter-spacing: .14em; text-transform: uppercase; opacity: 0; transform: translateY(-4px); transition: opacity .25s, transform .25s; pointer-events: none; }
+.ins-toast.is-on { opacity: 1; transform: none; }
+@media (min-width: 768px) { .ins-toast { top: 8.2rem; right: 3rem; } }
+.ins-tag { position: absolute; top: 1.35rem; left: 1rem; z-index: 20; font-size: 10px; letter-spacing: .2em; color: #CCFF00; pointer-events: none; }
+.ins-tag b { color: #E0E0E0; font-weight: 400; }
+.ins-bar { position: absolute; left: 0; right: 0; bottom: 1rem; z-index: 20; display: flex; justify-content: center; padding: 0 1rem; }
+.ins-bar-in { display: flex; gap: .4rem; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 3px; }
+.ins-bar-in::-webkit-scrollbar { display: none; }
+.ins-hint { position: absolute; left: 0; right: 0; bottom: 4.4rem; z-index: 19; text-align: center; font-size: 9px; letter-spacing: .22em; color: #555; pointer-events: none; text-transform: uppercase; }
+.ins-card { position: absolute; z-index: 20; left: 1rem; right: 1rem; bottom: 4.6rem; padding: 1.1rem 1.1rem 1rem;
+  background: rgba(8,8,8,.8); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid #333;
+  opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .35s ease, transform .45s cubic-bezier(.2,.7,.2,1); }
+.ins-card.is-on { opacity: 1; transform: none; pointer-events: auto; }
+.ins-card h3 { font-family: 'Syne', sans-serif; font-weight: 800; text-transform: uppercase; line-height: .95; letter-spacing: -.01em; font-size: 1.35rem; margin: .4rem 0 .6rem; }
+.ins-card p { font-size: 12px; line-height: 1.6; color: #999; font-weight: 300; }
+.ins-card .ins-k { font-size: 10px; letter-spacing: .2em; color: #CCFF00; border-left: 2px solid #CCFF00; padding-left: .6rem; }
+.ins-card .ins-acts { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; }
+.ins-card ul { margin-top: .6rem; font-size: 11px; color: #888; }
+.ins-card li { display: flex; gap: .5rem; padding: .3rem 0; border-bottom: 1px dashed #2a2a2a; }
+.ins-card li span:first-child { color: #CCFF00; min-width: 1.6rem; }
+@media (min-width: 768px) {
+  .ins-top { top: 5rem; right: 3rem; }
+  .ins-tag { top: 5.35rem; left: 3rem; }
+  .ins-card { left: 3rem; right: auto; bottom: auto; top: 50%; width: min(24rem, 34vw); padding: 1.6rem 1.5rem 1.3rem; transform: translateY(calc(-50% + 10px)); }
+  .ins-card.is-on { transform: translateY(-50%); }
+  .ins-card h3 { font-size: 1.9rem; }
+  .ins-card p { font-size: 13px; }
+  .ins-bar { bottom: 1.5rem; }
+  .ins-btn { font-size: 11px; padding: .6rem 1.1rem; }
+  .ins-hint { bottom: 5.2rem; }
+}
+@media (max-width: 767px) {
+  .ins-card { max-height: 46vh; overflow-y: auto; } .ins-card.is-paint { max-height: none; }
+  /* cockpit on phones: keep the interior clear — only the step-out button, no note text or panel */
+  .ins-card.is-cockpit { left: auto; right: 1rem; padding: 0; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; }
+  .ins-card.is-cockpit .ins-k, .ins-card.is-cockpit h3, .ins-card.is-cockpit p, .ins-card.is-cockpit ul { display: none; }
+  .ins-card.is-cockpit .ins-acts { margin-top: 0; }
+  .ins-tag { top: 4.1rem; }
+  .ins-card h3 { font-size: 1.2rem; margin: .3rem 0 .45rem; }
+  .ins-card ul { margin-top: .4rem; font-size: 10.5px; }
+  .ins-card li { padding: .2rem 0; }
+  .ins-card .ins-acts { margin-top: .7rem; }
+  .ins-hint .ins-long { display: none; }
+  .ins-bar-in .ins-btn { padding: .55rem .62rem; letter-spacing: .12em; }
+}
+@media (min-width: 768px) { .ins-hint .ins-short { display: none; } }
+@media (max-width: 420px) { .ins-bar-in .ins-btn iconify-icon { display: none; } .ins-bar-in { gap: .3rem; } }
+.ins-sw { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; }
+.ins-sw button { display: flex; align-items: center; gap: .5rem; padding: .45rem .7rem .45rem .45rem; min-height: 40px; border: 1px solid #333;
+  background: #0d0d0d; color: #ccc; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; transition: border-color .25s, color .25s; }
+.ins-sw button i { width: 22px; height: 22px; border: 1px solid #444; background: var(--c); display: block; }
+.ins-sw button:hover { border-color: #888; }
+.ins-sw button[aria-checked="true"] { border-color: #CCFF00; color: #CCFF00; }
+.ins-sw button:focus-visible { outline: 2px solid #CCFF00; outline-offset: 2px; }
+.ins-hs { position: absolute; left: 0; top: 0; z-index: 18; display: flex; align-items: center; gap: .55rem; padding: 0; background: none; border: 0; cursor: pointer;
+  color: #E0E0E0; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; transition: opacity .3s; will-change: transform; }
+.ins-hs .d { position: relative; width: 30px; height: 30px; border: 1px solid #CCFF00; border-radius: 50%; display: grid; place-items: center; background: rgba(8,8,8,.45); flex: none; }
+.ins-hs .d::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #CCFF00; }
+.ins-hs .d::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid #CCFF00; animation: aPulse 2s ease-out infinite; }
+.ins-hs .t { background: rgba(8,8,8,.75); border: 1px solid #333; padding: .3rem .5rem; transition: border-color .25s, color .25s; }
+.ins-hs:hover .t, .ins-hs:focus-visible .t { border-color: #CCFF00; color: #CCFF00; }
+.ins-hs:focus-visible { outline: none; }
+.ins-hs:focus-visible .d { box-shadow: 0 0 0 3px rgba(204,255,0,.45); }
+.ins-hs.is-off { opacity: 0; pointer-events: none; }
+.ins-lbl { position: absolute; left: 0; top: 0; z-index: 17; pointer-events: none; font-size: 9px; letter-spacing: .2em; color: #000; background: #CCFF00; padding: .25rem .45rem; font-weight: 700; transition: opacity .3s; white-space: nowrap; }
+.ins-lbl.is-off { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .ins-hs .d::after { animation: none; } .ins-card { transition: opacity .2s; } }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* ===== PRELOADER (wheel) ===== */
+#preloader { position: fixed; inset: 0; z-index: 100; color: #E0E0E0; }
+.pl-half { position: absolute; left: 0; width: 100%; height: 50.3%; background: #070707; transition: transform 1.05s cubic-bezier(.76,0,.2,1); will-change: transform; }
+.pl-top { top: 0; border-bottom: 1px solid #1b1b1b; }
+.pl-bot { bottom: 0; border-top: 1px solid #1b1b1b; }
+#preloader.is-open .pl-top { transform: translateY(-101%); }
+#preloader.is-open .pl-bot { transform: translateY(101%); }
+.pl-ui { position: absolute; inset: 0; transition: opacity .45s ease; }
+#preloader.is-leaving .pl-ui { opacity: 0; }
+.pl-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; transition: transform .6s cubic-bezier(.5,0,.2,1); }
+#preloader.is-leaving .pl-center { transform: scale(.92); }
+#plWheel { display: block; width: 200px; height: 200px; }
+@media (max-width: 480px) { #plWheel { width: 160px; height: 160px; } }
+.pl-road { width: min(360px, 78vw); height: 2px; margin-top: -.75rem; opacity: .9;
+background-image: repeating-linear-gradient(90deg, #CCFF00 0 24px, transparent 24px 48px);
+-webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); }
+.pl-readout { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 3.4rem; line-height: 1; letter-spacing: -.02em; margin-top: .6rem; }
+.pl-readout small { font-size: 1rem; margin-left: .25rem; color: #555; font-family: 'JetBrains Mono', monospace; font-weight: 400; }
+.pl-ticks { display: flex; align-items: flex-end; gap: 4px; height: 26px; margin-top: .4rem; }
+.pl-ticks i { display: block; width: 3px; background: #262626; transition: background .2s, box-shadow .2s; }
+.pl-ticks i.on { background: #CCFF00; box-shadow: 0 0 8px rgba(204,255,0,.45); }
+
+/* small phones: keep everything inside the screen (no sideways scrolling) */
+@media (max-width: 430px) {
+  body > nav.fixed a, body > nav.fixed button { padding-left: .5rem; padding-right: .5rem; }
+  body > nav.fixed a { letter-spacing: .04em; font-size: 11px; }
+}
+@media (max-width: 374px) { body > nav.fixed a { font-size: 10px; padding-left: .45rem; padding-right: .45rem; } }
+/* ===== MULTI-CAR: sections only appear when the selected car supports them ===== */
+html[data-has-anatomy="no"] #anatomy, html[data-has-anatomy="no"] [data-nav="anatomy"],
+html[data-has-engine="no"] #sound-lab, html[data-has-engine="no"] [data-nav="sound-lab"],
+html[data-has-specs="no"] #performance, html[data-has-specs="no"] [data-nav="performance"],
+html[data-has-compare="no"] #compare, html[data-has-compare="no"] [data-nav="compare"] { display: none !important; }
+.sec-title { font-size: min(2.25rem, 8.8vw); }
+@media (min-width: 768px) { .sec-title { font-size: 3.75rem; } }
+/* hero tachometer: smaller on shorter screens, hidden when the headline needs the room */
+@media (max-height: 860px) { .hero-tach-wrap { top: 5.5rem !important; width: 10rem !important; } }
+@media (max-height: 780px) { .hero-tach-wrap { display: none !important; } }
+/* hero: featured car */
+.hero-feature { display: flex; flex-direction: column; align-items: flex-start; gap: .7rem; }
+@media (min-width: 768px) { .hero-feature { align-items: flex-end; text-align: right; } }
+.hero-feature-tag { display: inline-flex; align-items: center; gap: .5rem; font-size: 10px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #000; background: #CCFF00; padding: .3rem .55rem; }
+.hero-feature-name { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #E0E0E0; max-width: 22rem; line-height: 1.6; }
+/* garage */
+.gar-tags { position: absolute; top: 1rem; left: 1rem; display: flex; flex-wrap: wrap; gap: .4rem; z-index: 2; }
+.gar-tag { background: #000; color: #888; border: 1px solid #333; font-size: 10px; padding: .25rem .5rem; letter-spacing: .18em; text-transform: uppercase; }
+.gar-tag.is-lime { color: #CCFF00; border-color: #CCFF00; }
+.gar-feats { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #888; }
+.gar-feats li { display: inline-flex; align-items: center; gap: .45rem; }
+.gar-feats li::before { content: ''; width: 6px; height: 6px; background: #CCFF00; }
+.gar-feats li.is-off { color: #555; } .gar-feats li.is-off::before { background: none; border: 1px dashed #555; }
+.gar-btn { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; padding: .7rem 1.1rem; border: 1px solid #333; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #E0E0E0; transition: border-color .25s, color .25s, background .25s; }
+.gar-btn:hover, .gar-btn:focus-visible { border-color: #CCFF00; color: #CCFF00; outline: none; }
+.gar-btn.is-primary { background: #CCFF00; border-color: #CCFF00; color: #000; font-weight: 700; }
+.gar-btn.is-primary:hover, .gar-btn.is-primary:focus-visible { background: transparent; color: #CCFF00; }
+/* performance */
+.perf-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; margin-bottom: 2rem; }
+.perf-kicker { font-size: 10px; letter-spacing: .2em; color: #CCFF00; border-left: 2px solid #CCFF00; padding-left: .6rem; margin-bottom: .8rem; }
+.perf-trim { font-family: 'Syne', sans-serif; font-weight: 800; text-transform: uppercase; line-height: .95; font-size: min(1.9rem, 7.4vw); letter-spacing: -.01em; }
+@media (min-width: 768px) { .perf-trim { font-size: 2.6rem; } }
+.perf-sub { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #888; margin-top: .6rem; }
+.perf-tiles { display: grid; grid-template-columns: 1fr; border: 1px solid #333; }
+@media (min-width: 768px) { .perf-tiles { grid-template-columns: repeat(3, 1fr); } }
+.perf-tile { padding: 1.5rem 1.4rem 1.3rem; position: relative; }
+.perf-tile + .perf-tile { border-top: 1px solid #333; }
+@media (min-width: 768px) { .perf-tile + .perf-tile { border-top: 0; border-left: 1px solid #333; } .perf-tile { padding: 2rem 1.8rem 1.6rem; } }
+.perf-tile .k { font-size: 10px; letter-spacing: .2em; color: #555; text-transform: uppercase; }
+.perf-tile .v { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 3.4rem; line-height: 1; letter-spacing: -.02em; margin-top: .9rem; font-variant-numeric: tabular-nums; }
+.perf-tile .v small { font-family: 'JetBrains Mono', monospace; font-weight: 400; font-size: .9rem; letter-spacing: .1em; color: #CCFF00; margin-left: .35rem; }
+.perf-tile .s { font-size: 10px; letter-spacing: .14em; color: #888; margin-top: .8rem; text-transform: uppercase; }
+.perf-rows { margin-top: 2rem; display: grid; grid-template-columns: 1fr; gap: 0 3rem; font-size: 13px; }
+@media (min-width: 768px) { .perf-rows { grid-template-columns: 1fr 1fr; } }
+.perf-row { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px dashed #333; padding: .7rem 0; }
+.perf-row span:first-child { color: #555; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
+.perf-row span:last-child { text-align: right; }
+.perf-note { margin-top: 1.4rem; font-size: 10px; letter-spacing: .14em; color: #555; text-transform: uppercase; }
+/* compare */
+.cmp-wrap { overflow-x: auto; border: 1px solid #333; }
+.cmp { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: 13px; }
+.cmp th, .cmp td { padding: .8rem 1rem; text-align: left; border-bottom: 1px dashed #333; vertical-align: top; }
+.cmp thead th { font-family: 'Syne', sans-serif; font-weight: 800; text-transform: uppercase; font-size: 1rem; border-bottom: 1px solid #333; }
+.cmp thead th small { display: block; font-family: 'JetBrains Mono', monospace; font-weight: 400; font-size: 10px; letter-spacing: .14em; color: #888; margin-top: .3rem; }
+.cmp tbody th { font-weight: 400; color: #555; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; }
+.cmp .grp th { color: #CCFF00; font-size: 10px; letter-spacing: .2em; padding-top: 1.4rem; border-bottom: 1px solid #333; }
+.cmp td.best { color: #CCFF00; }
+
+/* ---------- 0–100 sprint (Compare) ---------- */
+.race { border: 1px solid #333; margin-bottom: 2.5rem; background: #0a0a0a; overflow: hidden; }
+.race-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; padding: 1.25rem 1.25rem 1rem; border-bottom: 1px solid #333; }
+.race-kicker { font-size: 10px; letter-spacing: .2em; color: #CCFF00; text-transform: uppercase; margin-bottom: .45rem; }
+.race-title { font-family: 'Syne', sans-serif; font-weight: 800; text-transform: uppercase; font-size: clamp(1.4rem, 4vw, 2.2rem); line-height: 1; }
+.race-sub { font-size: 12px; color: #777; max-width: 36rem; margin-top: .6rem; line-height: 1.55; }
+.race-ctl { display: flex; gap: .6rem; }
+.race-btn { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; padding: .85rem 1.2rem; border: 1px solid #444; color: #E0E0E0; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: .5rem; transition: border-color .2s, background .2s, color .2s; }
+.race-btn:hover { border-color: #CCFF00; color: #CCFF00; }
+.race-btn:focus-visible { outline: 2px solid #CCFF00; outline-offset: 2px; }
+.race-btn.is-go { background: #CCFF00; border-color: #CCFF00; color: #080808; font-weight: 700; min-width: 9.5rem; justify-content: center; }
+.race-btn.is-go:hover { background: #e2ff5c; color: #080808; }
+.race-btn[disabled] { opacity: .55; cursor: default; }
+.race-lanes { position: relative; }
+.race-lane { padding: 1rem 1.25rem 1.1rem; border-bottom: 1px dashed #333; }
+.race-lane:last-child { border-bottom: 0; }
+.race-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #888; margin-bottom: .4rem; }
+.race-name { color: #E0E0E0; }
+.race-time { font-variant-numeric: tabular-nums; }
+.race-lane.is-done .race-time { color: #CCFF00; }
+.race-lane.is-win .race-name::after { content: ' · WINNER'; color: #CCFF00; }
+.race-track { position: relative; --p: 0; --carw: 180px; height: calc(var(--carw) * .4 + 1.6rem); }
+.race-road { position: absolute; left: 0; right: 0; bottom: 1.6rem; height: 1px; background: #333; }
+.race-fill { position: absolute; left: 0; bottom: 1.6rem; height: 3px; transform: translateY(1px); background: linear-gradient(90deg, rgba(204,255,0,0), rgba(204,255,0,.55)); width: calc(var(--carw) * .9 + (100% - var(--carw)) * var(--p)); }
+.race-finish { position: absolute; right: 0; bottom: 1.6rem; height: calc(var(--carw) * .4); border-right: 2px dashed #CCFF00; opacity: .7; }
+.race-tick { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 9px; letter-spacing: .12em; color: #555; white-space: nowrap; }
+.race-tick::before { content: ''; position: absolute; left: 50%; bottom: calc(1.6rem - 4px); height: 7px; border-left: 1px solid #444; }
+.race-car { position: absolute; bottom: calc(1.6rem - var(--carw) * .02); left: calc((100% - var(--carw)) * var(--p)); width: var(--carw); color: #9a9a9a; transition: color .4s; }
+.race-lane.is-run .race-car, .race-lane.is-done .race-car { color: #E0E0E0; }
+.race-car .car-svg line[y1="258"] { display: none; }
+.race .car-wheel { animation: none; }
+.race-hud { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; margin-top: .55rem; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #666; }
+.race-hud b { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.35rem; letter-spacing: 0; color: #E0E0E0; margin-right: .3rem; font-variant-numeric: tabular-nums; }
+.race-rpm { flex: 1 1 8rem; max-width: 16rem; display: flex; align-items: center; gap: .6rem; }
+.race-bar { flex: 1; height: 4px; background: #222; position: relative; overflow: hidden; }
+.race-bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: #888; }
+.race-bar i.is-hot { background: #CCFF00; }
+.race-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(3rem, 12vw, 7rem); color: #CCFF00; background: rgba(8,8,8,.55); pointer-events: none; opacity: 0; transition: opacity .15s; }
+.race-count.is-on { opacity: 1; }
+.race-result { padding: 1rem 1.25rem; border-top: 1px solid #333; font-size: 12px; color: #888; line-height: 1.6; }
+.race-result strong { color: #CCFF00; font-weight: 400; text-transform: uppercase; letter-spacing: .12em; }
+@media (max-width: 640px) {
+  .race-head, .race-lane, .race-result { padding-left: 1rem; padding-right: 1rem; }
+  .race-ctl { width: 100%; }
+  .race-btn.is-go { flex: 1; }
+  .race-tick:nth-child(even) { display: none; }
+}
+/* sound lab: no recording */
+.eng-note { margin-top: .9rem; display: flex; gap: .6rem; align-items: flex-start; font-size: 11px; line-height: 1.6; color: #aaa; border: 1px dashed #444; padding: .7rem .8rem; }
+.eng-note iconify-icon { color: #CCFF00; flex: none; margin-top: .1rem; }
+/* ===== HERO (car theme) ===== */
+/* phones: headline sits in the upper part of the screen; tagline + featured car stay at the bottom */
+@media (max-width: 767px) {
+  #top .hero-title { position: absolute; left: 1.5rem; right: 1.5rem; top: max(6rem, 16%); }
+  /* each line sized to fill the text width (screen minus 2 × 1.5rem); factors = 128px / line width at 128px in Syne 800, minus 2% */
+  #top .hero-title > span:nth-child(1) { font-size: calc((100vw - 3rem) * .1241); }   /* EXPLORE     */
+  #top .hero-title > span:nth-child(2) { font-size: calc((100vw - 3rem) * .1060); }   /* HOW CARS    */
+  #top .hero-title > span:nth-child(3) { font-size: calc((100vw - 3rem) * .1145); }   /* ARE BUILT.  */
+}
+.rv { opacity: 0; transform: translateY(28px); transition: opacity 1s cubic-bezier(.2,.7,.2,1) var(--d, 0s), transform 1.1s cubic-bezier(.2,.7,.2,1) var(--d, 0s); }
+.rv-line { display: block; transform: translateY(108%); transition: transform 1.2s cubic-bezier(.16,1,.3,1) var(--d, 0s); }
+body.is-loaded .rv { opacity: 1; transform: none; }
+body.is-loaded .rv-line { transform: none; }
+.hero-car { position: absolute; z-index: 1; left: 50%; top: 20%; width: 135vw; transform: translateX(-50%); opacity: .55; }
+@media (min-width: 768px) { .hero-car { left: auto; right: -3vw; top: auto; bottom: 11%; width: min(66vw, 1050px); transform: none; opacity: 1; } }
+.car-svg { display: block; width: 100%; height: auto; }
+.car-wheel { transform-box: fill-box; transform-origin: center; animation: carSpin 1.8s linear infinite; animation-play-state: paused; }
+.group:hover .car-wheel, .hero-car .car-wheel { animation-play-state: running; }
+@keyframes carSpin { to { transform: rotate(360deg); } }
+.hero-car .car-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+body.is-loaded .hero-car .car-line { animation: carDraw 2.6s cubic-bezier(.6,.1,.2,1) forwards; animation-delay: calc(var(--i, 0) * .07s + .3s); }
+@keyframes carDraw { to { stroke-dashoffset: 0; } }
+.hero-car .car-fade { opacity: 0; transition: opacity 1.6s ease 1.6s; }
+body.is-loaded .hero-car .car-fade { opacity: 1; }
+#heroTach .needle { transition: transform 2.2s cubic-bezier(.25,.9,.2,1); transform-origin: 120px 120px; }
+#heroTach .needle.settle { transition-duration: 1.6s; }
+@media (prefers-reduced-motion: reduce) {
+.car-wheel { animation: none; }
+body.is-loaded .hero-car .car-line { animation-duration: .01s; animation-delay: 0s; }
+}
+
+/* ===== ENGINE + THROTTLE DOCK ===== */
+.eng-dock { position: relative; width: 100%; max-width: 54rem; margin: 0 auto; padding: 1.5rem 1.1rem 1.1rem; color: #E0E0E0;
+background: rgba(8,8,8,.84); border: 1px solid #333333; }
+@media (min-width: 768px) { .eng-dock { padding: 1.9rem 1.8rem 1.5rem; } }
+.eng-tag { position: absolute; top: -.75rem; left: 1rem; background: #CCFF00; color: #000; font-size: 10px; font-weight: 700; padding: .25rem .5rem; letter-spacing: .15em; text-transform: uppercase; }
+.eng-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #888; }
+.eng-head-r { display: flex; align-items: center; gap: .75rem; }
+.eng-id { color: #E0E0E0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eng-chip { display: inline-flex; align-items: center; gap: .4rem; color: #777; white-space: nowrap; }
+.eng-chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; border: 1px solid #666; flex: none; }
+.eng-chip[data-s="ready"], .eng-chip[data-s="on"] { color: #CCFF00; }
+.eng-chip[data-s="ready"]::before, .eng-chip[data-s="on"]::before { background: #CCFF00; border-color: #CCFF00; }
+.eng-chip[data-s="loading"]::before { border-color: #CCFF00; animation: engBlink .7s steps(2) infinite; }
+.eng-chip[data-s="unavailable"] { color: #8a8a8a; }
+.eng-chip[data-s="unavailable"]::before { border-style: dashed; }
+@keyframes engBlink { 50% { opacity: .15; } }
+.eng-btns { display: none; align-items: center; gap: .4rem; }
+.eng-dock:not([data-state="off"]) .eng-btns { display: flex; }
+.eng-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; height: 32px; min-width: 32px; padding: 0 .55rem; border: 1px solid #333; background: none; color: #E0E0E0; font-size: 10px; letter-spacing: .16em; cursor: pointer; transition: border-color .25s, color .25s, background .25s; }
+.eng-btn:hover { border-color: #CCFF00; color: #CCFF00; }
+.eng-btn[aria-pressed="true"] { border-color: #CCFF00; color: #CCFF00; }
+.eng-btn-stop:hover { background: #CCFF00; color: #000; }
+.eng-start { width: 100%; margin-top: .9rem; display: flex; align-items: center; justify-content: center; gap: .75rem; padding: .95rem 1rem; border: 1px solid #CCFF00; color: #CCFF00; background: none;
+font-size: 12px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; cursor: pointer; transition: background .3s, color .3s; }
+.eng-start:hover, .eng-start:focus-visible { background: #CCFF00; color: #000; }
+.eng-dock:not([data-state="off"]) .eng-start { display: none; }
+.eng-body { display: none; grid-template-columns: 104px 1fr; gap: .8rem 1rem; margin-top: .9rem; align-items: center; }
+.eng-dock:not([data-state="off"]) .eng-body { display: grid; }
+@media (min-width: 768px) { .eng-body { grid-template-columns: 170px 1fr 11rem; gap: 1rem 1.6rem; } }
+.eng-gauge svg { display: block; width: 100%; height: auto; }
+.eng-read { min-width: 0; }
+.eng-speed { display: flex; align-items: baseline; gap: .5rem; line-height: 1; }
+.eng-speed span { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2.6rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.eng-speed small { font-size: 10px; letter-spacing: .2em; color: #555; }
+@media (max-width: 374px) { .eng-speed span { font-size: 2.1rem; } .eng-speed { flex-wrap: wrap; gap: .1rem .35rem; } .eng-speed small { letter-spacing: .12em; } }
+.eng-meta { display: flex; gap: 1.1rem; margin-top: .55rem; font-size: 10px; letter-spacing: .18em; color: #555; }
+.eng-meta b { color: #E0E0E0; font-weight: 700; font-variant-numeric: tabular-nums; margin-left: .2rem; }
+#engGear.shift { color: #CCFF00; }
+.eng-mode { display: flex; margin-top: .8rem; border: 1px solid #333; }
+.eng-mode button { flex: 1; padding: .55rem .4rem; background: none; color: #888; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; transition: background .25s, color .25s; }
+.eng-mode button + button { border-left: 1px solid #333; }
+.eng-mode button:hover { color: #E0E0E0; }
+.eng-mode button.on { background: #CCFF00; color: #000; font-weight: 700; }
+.eng-throttle { grid-column: 1 / -1; position: relative; overflow: hidden; height: 62px; border: 1px solid #CCFF00; background: rgba(204,255,0,.04); color: #E0E0E0;
+display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+@media (min-width: 768px) { .eng-throttle { grid-column: auto; height: 140px; } }
+.eng-throttle::before { content: ''; position: absolute; inset: 0; background: #CCFF00; transform-origin: left center; transform: scaleX(var(--thr, 0)); }
+@media (min-width: 768px) { .eng-throttle::before { transform-origin: center bottom; transform: scaleY(var(--thr, 0)); } }
+.eng-throttle > * { position: relative; pointer-events: none; }
+.eng-thr-label { font-size: 12px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; transition: color .12s; }
+.eng-throttle small { font-size: 8px; letter-spacing: .16em; color: #888; transition: color .12s; }
+.eng-throttle.hot .eng-thr-label, .eng-throttle.hot small { color: #000; }
+.eng-throttle:disabled { opacity: .35; cursor: not-allowed; }
+.eng-throttle:focus-visible { outline: 2px solid #CCFF00; outline-offset: 3px; }
+</style></head>
+<body class="antialiased selection:bg-[#CCFF00] selection:text-black overflow-x-hidden">
+    <!-- PRELOADER: spinning wheel -->
+    <div id="preloader" role="status" aria-label="Loading">
+        <div class="pl-half pl-top"></div>
+        <div class="pl-half pl-bot"></div>
+        <div class="pl-ui">
+            <div class="absolute inset-0 grid-bg opacity-[.06]"></div>
+            <div class="absolute bottom-6 left-6 text-[10px] tracking-widest opacity-60">DESIGNED BY KENNYCODES</div>
+            <div class="absolute bottom-6 right-6 text-[10px] tracking-widest opacity-60 hidden sm:block">DO NOT RELEASE THE CLUTCH</div>
+
+            <div class="pl-center">
+                <svg id="plWheel" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="plSpoke" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#d8d8d8"/><stop offset="1" stop-color="#6e6e6e"/>
+                        </linearGradient>
+                    </defs>
+                    <g id="plSpinA">
+                        <circle cx="100" cy="100" r="96" fill="#0b0b0b" stroke="#2c2c2c" stroke-width="2"/>
+                        <circle cx="100" cy="100" r="91" fill="none" stroke="#1d1d1d" stroke-width="8" stroke-dasharray="7 4"/>
+                        <circle cx="100" cy="100" r="80" fill="none" stroke="#1a1a1a" stroke-width="1"/>
+                        <circle cx="100" cy="100" r="71" fill="#121212" stroke="#9a9a9a" stroke-width="2"/>
+                        <circle cx="100" cy="100" r="53" fill="#1c1c1c" stroke="#4a4a4a" stroke-width="1.5"/>
+                        <circle cx="100" cy="100" r="44" fill="none" stroke="#070707" stroke-width="3" stroke-dasharray="2 6"/>
+                        <circle cx="100" cy="35" r="2.4" fill="#CCFF00"/>
+                    </g>
+                    <path d="M 148.86 117.78 A 52 52 0 0 1 117.78 148.86" fill="none" stroke="#CCFF00" stroke-width="13"/>
+                    <g id="plSpinB">
+                        <g fill="url(#plSpoke)">
+                            <g id="plSpokes"></g>
+                        </g>
+                        <circle cx="100" cy="100" r="16" fill="#202020" stroke="#8a8a8a" stroke-width="1.5"/>
+                        <circle cx="100" cy="100" r="7" fill="#CCFF00"/>
+                        <circle cx="100" cy="100" r="2.5" fill="#080808"/>
+                        <g id="plLugs" fill="#b5b5b5"></g>
+                    </g>
+                </svg>
+                <div id="plRoad" class="pl-road"></div>
+                <div class="pl-readout"><span id="plPct">000</span><small>%</small></div>
+                <div id="plLabel" class="text-[#CCFF00] text-xs tracking-widest">IGNITION</div>
+                <div id="plTicks" class="pl-ticks" aria-hidden="true"></div>
+            </div>
+        </div>
+    </div>
+    <noscript><style>#preloader{display:none!important}.rv,.rv-line{opacity:1!important;transform:none!important}</style></noscript>
+    <script>
+    (function () {
+        var pl = document.getElementById('preloader');
+        if (!pl) return;
+        var root = document.documentElement;
+        root.style.overflow = 'hidden';
+        var NS = 'http://www.w3.org/2000/svg';
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // build spokes (5 pairs = 10 thin M-style spokes) and lug bolts
+        var spokes = document.getElementById('plSpokes'), lugs = document.getElementById('plLugs');
+        for (var i = 0; i < 5; i++) {
+            var rot = i * 72;
+            [['M 96 96 L 86 38 L 94 35 L 100 94 Z'], ['M 104 96 L 114 38 L 106 35 L 100 94 Z']].forEach(function (d) {
+                var p = document.createElementNS(NS, 'path');
+                p.setAttribute('d', d[0]); p.setAttribute('transform', 'rotate(' + rot + ' 100 100)');
+                spokes.appendChild(p);
+            });
+            var a = (rot - 90) * Math.PI / 180, c = document.createElementNS(NS, 'circle');
+            c.setAttribute('cx', 100 + 11.5 * Math.cos(a)); c.setAttribute('cy', 100 + 11.5 * Math.sin(a)); c.setAttribute('r', 1.5);
+            lugs.appendChild(c);
+        }
+        var TICKS = 30, tickWrap = document.getElementById('plTicks'), ticks = [];
+        for (var t = 0; t < TICKS; t++) { var s = document.createElement('i'); s.style.height = (10 + (t / TICKS) * 14) + 'px'; tickWrap.appendChild(s); ticks.push(s); }
+
+        var gA = document.getElementById('plSpinA'), gB = document.getElementById('plSpinB');
+        var pct = document.getElementById('plPct'), label = document.getElementById('plLabel'), road = document.getElementById('plRoad');
+
+        var started = performance.now();
+        var loadDone = document.readyState === 'complete', modelP = 0, modelDone = false;
+        window.addEventListener('load', function () { loadDone = true; });
+        window.addEventListener('anatomy:progress', function (e) { modelP = Math.max(modelP, e.detail || 0); });
+        window.addEventListener('anatomy:done', function () { modelDone = true; modelP = 1; });
+
+        var disp = 0, ang = 0, roadX = 0, last = started, leaving = false, burst = 0, lastLit = -1, lastLabel = '';
+
+        function target(now) {
+            var sec = (now - started) / 1000;
+            // open as soon as the page itself is ready; the 3D model keeps loading in the background
+            // (the Anatomy section shows its own LOADING_MODEL bar until it arrives)
+            var ready = loadDone && sec > 1.8;
+            if (ready) return 1;
+            return Math.min(0.97, loadDone ? 1 : Math.min(0.9, sec / 2.5));
+        }
+
+        function leave() {
+            if (leaving) return; leaving = true;
+            pl.classList.add('is-leaving');
+            setTimeout(function () {
+                pl.classList.add('is-open');
+                document.body.classList.add('is-loaded');
+                document.dispatchEvent(new CustomEvent('preloader:done'));
+            }, 520);
+            setTimeout(function () { root.style.overflow = ''; pl.remove(); }, 1750);
+        }
+
+        function frame(now) {
+            if (!pl.isConnected) return;
+            requestAnimationFrame(frame);
+            var dt = Math.min(0.05, (now - last) / 1000); last = now;
+
+            disp += (target(now) - disp) * (1 - Math.exp(-dt * 2.4));
+            if (disp > 0.996) { disp = 1; leave(); }
+
+            var omega = 90 + 1150 * Math.pow(disp, 1.5);          // deg/s: idle -> full chat
+            if (leaving) { burst = Math.min(1, burst + dt * 1.6); omega += 1800 * burst; }
+            if (reduce) omega = Math.min(omega, 300);
+            ang = (ang + omega * dt) % 360;
+            var tr = 'rotate(' + ang.toFixed(2) + ' 100 100)';
+            gA.setAttribute('transform', tr); gB.setAttribute('transform', tr);
+            gB.style.filter = omega > 500 ? 'blur(' + Math.min(2.2, (omega - 500) / 900).toFixed(2) + 'px)' : 'none';
+
+            roadX -= omega * dt * 1.7;                              // rolling distance of a 200px wheel
+            road.style.backgroundPositionX = (roadX % 48).toFixed(1) + 'px';
+
+            pct.textContent = String(Math.round(disp * 100)).padStart(3, '0');
+            var lit = Math.floor(disp * TICKS);
+            if (lit !== lastLit) { lastLit = lit; for (var k = 0; k < TICKS; k++) ticks[k].className = k < lit ? 'on' : ''; }
+            var lb = disp >= 1 ? 'LAUNCH' : disp > 0.7 ? 'LAUNCH_CONTROL' : disp > 0.3 ? 'WARMING_TYRES' : 'IGNITION';
+            if (lb !== lastLabel) { lastLabel = lb; label.textContent = lb; }
+        }
+        requestAnimationFrame(frame);
+
+        // failsafe: never trap the page
+        setTimeout(function () { if (pl.isConnected) { disp = 1; leave(); } }, 40000);
+    })();
+    </script>
+
+
+    <!-- NAVIGATION: Floating Pill Bar -->
+    <nav class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-auto max-w-[96vw]" aria-label="Sections">
+        <div class="bg-[#111111] border border-[#333333] px-1 py-1 flex items-center gap-1 rounded-none shadow-2xl">
+            <a href="#garage" data-nav="garage" class="px-3 sm:px-4 py-2 text-xs uppercase tracking-widest hover:bg-[#CCFF00] hover:text-black transition-colors duration-300">Garage</a>
+            <a href="#anatomy" data-nav="anatomy" class="px-3 sm:px-4 py-2 text-xs uppercase tracking-widest hover:bg-[#CCFF00] hover:text-black transition-colors duration-300">Anatomy</a>
+            <a href="#performance" data-nav="performance" class="px-3 sm:px-4 py-2 text-xs uppercase tracking-widest hover:bg-[#CCFF00] hover:text-black transition-colors duration-300"><span class="hidden sm:inline">Performance</span><span class="sm:hidden">Perf.</span></a>
+            <a href="#sound-lab" data-nav="sound-lab" class="px-3 sm:px-4 py-2 text-xs uppercase tracking-widest hover:bg-[#CCFF00] hover:text-black transition-colors duration-300"><span class="hidden sm:inline">Sound Lab</span><span class="sm:hidden">Sound</span></a>
+            <a href="#compare" data-nav="compare" class="px-3 sm:px-4 py-2 text-xs uppercase tracking-widest hover:bg-[#CCFF00] hover:text-black transition-colors duration-300">Compare</a>
+        </div>
+    </nav>
+
+    <!-- HEADER / LOGO (Absolute) -->
+    <header class="fixed top-0 left-0 w-full z-40 px-6 py-6 mix-blend-difference pointer-events-none">
+        <div class="flex justify-between items-start">
+            <div class="uppercase tracking-tighter text-lg font-bold">
+                Car|<span class="text-[#CCFF00]">Anatomy</span>
+            </div>
+            <div class="text-right text-[10px] tracking-widest opacity-60 hidden md:block">
+                ENGINE_ON<br>
+                V.2.0.4
+            </div>
+        </div>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section id="top" class="relative h-screen w-full overflow-hidden border-b border-[#333333]" style="height: 100vh; height: 100dvh;">
+        <!-- Night-road background -->
+        <div class="absolute inset-0 z-0 bg-[#080808]">
+            <div class="absolute inset-0" style="background: radial-gradient(ellipse 70% 55% at 80% 74%, rgba(204,255,0,.10), transparent 60%), radial-gradient(ellipse 80% 60% at 15% 0%, #161616, transparent 60%);"></div>
+            <div class="absolute inset-0 grid-bg opacity-[.06]"></div>
+            <svg id="heroRoad" class="absolute left-0 bottom-0 w-full h-[54%]" viewBox="0 0 1600 540" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+            <!-- hero car artwork removed for now (its .hero-car styles are kept for whatever goes here next) -->
+            <!-- Scanlines/Grid Overlay -->
+            <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNCIgaGVpZ2h0PSI0IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Ik0wIDFhMSAxIDAgMCAxIDEgMXoiIGZpbGw9IiMwMDAiIGZpbGwtb3BhY2l0eT0iMC4yIi8+PC9zdmc+')] opacity-50 pointer-events-none"></div>
+            <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(8,8,8,.85) 0%, transparent 38%), linear-gradient(to bottom, rgba(8,8,8,.7) 0%, transparent 22%);"></div>
+        </div>
+
+        <!-- Tachometer (desktop) -->
+        <div class="hero-tach-wrap hidden lg:block absolute right-[5.5rem] top-28 z-10 w-56 rv" style="--d:.9s" aria-hidden="true">
+            <svg id="heroTach" viewBox="0 0 240 240" class="w-full h-auto"></svg>
+        </div>
+
+        <!-- Content -->
+        <div class="relative z-10 h-full flex flex-col justify-end p-6 md:p-12 pb-24 md:pb-24 lg:pb-20">
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 w-full items-end">
+                <!-- Title Bottom Left -->
+                <div class="md:col-span-12">
+                    <!-- size follows the screen width so no line gets clipped by the reveal masks -->
+                    <h1 class="hero-title font-display font-extrabold uppercase leading-[0.85] tracking-tight" style="font-size: min(9.2vw, 8rem);">
+                        <span class="block overflow-hidden pb-[.07em] -mb-[.07em]"><span class="rv-line" style="--d:.25s">Explore</span></span>
+                        <span class="block overflow-hidden pb-[.07em] -mb-[.07em]"><span class="rv-line" style="--d:.38s">how cars</span></span>
+                        <span class="block overflow-hidden pb-[.07em] -mb-[.07em]"><span class="rv-line" style="--d:.51s">are built.</span></span>
+                    </h1>
+                </div>
+
+                <!-- Tagline + featured car (one row on tablet/desktop, stacked on phones) -->
+                <div class="md:col-span-12 flex flex-col md:flex-row md:items-end md:justify-between gap-6 md:gap-10 pb-2">
+                    <p class="mt-2 md:mt-4 max-w-md text-xs md:text-sm tracking-widest uppercase text-[#888] rv" style="--d:.8s">
+                        Take real cars apart in 3D, read their numbers and hear their engines.
+                    </p>
+                    <div class="rv" style="--d:1s">
+                    <div class="hero-feature">
+                        <span class="hero-feature-tag">Featured car</span>
+                        <span class="hero-feature-name" data-bind="featured-trim">2021 BMW M4 Competition Coupé (G82, RWD)</span>
+                        <a href="#garage" class="group flex items-center gap-4 text-xs tracking-widest uppercase hover:text-[#CCFF00] transition-colors">
+                            [ Explore garage ]
+                            <span class="w-12 h-12 border border-[#E0E0E0] group-hover:border-[#CCFF00] group-hover:bg-[#CCFF00] group-hover:text-black flex items-center justify-center transition-all duration-300">
+                                <iconify-icon icon="lucide:arrow-down" width="24" stroke-width="1.5"></iconify-icon>
+                            </span>
+                        </a>
+                    </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Decorative Lines -->
+        <div class="absolute bottom-12 left-0 w-full h-[1px] bg-[#333333] hidden md:block"></div>
+        <div class="absolute top-0 right-12 w-[1px] h-full bg-[#333333] hidden md:block"></div>
+    </section>
+
+
+    <!-- GARAGE: built from cars.js -->
+    <section id="garage" class="relative bg-[#080808] py-24 border-b border-[#333333]">
+        <div class="px-6 md:px-12 mb-12 flex items-end justify-between gap-6 border-b border-[#333333] pb-6">
+            <h2 class="sec-title font-display font-bold uppercase tracking-tighter">Garage</h2>
+            <div id="garageCount" class="text-xs text-[#555] uppercase hidden md:block">// hover to spin the wheels</div>
+        </div>
+        <div id="garageList" class="flex flex-col"></div>
+    </section>
+
+    <!-- ANATOMY: scroll-driven 3D exploded view -->
+    <section id="anatomy" class="relative bg-[#080808] border-b border-[#333333]" style="height: 865vh;">
+        <div id="anatomyStage" class="sticky top-0 w-full overflow-hidden" style="height: 100vh; height: 100dvh;">
+            <div class="absolute inset-0 grid-bg opacity-10 pointer-events-none"></div>
+            <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(ellipse at 50% 58%, rgba(204,255,0,.045) 0%, transparent 55%);"></div>
+
+            <canvas id="anatomyCanvas" class="absolute inset-0 w-full h-full block" aria-label="Interactive exploded 3D view of a 2021 BMW M4 Competition"></canvas>
+
+            <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(ellipse at center, transparent 50%, rgba(8,8,8,.7) 100%);"></div>
+
+            <!-- callout dot + line -->
+            <svg id="anatomyLines" class="absolute inset-0 w-full h-full pointer-events-none hidden md:block" aria-hidden="true">
+                <g id="aGroup" style="opacity:0">
+                    <line id="aLine" stroke="#CCFF00" stroke-opacity=".65" stroke-width="1"></line>
+                    <circle id="aRing" r="12" fill="none" stroke="#CCFF00" stroke-width="1"></circle>
+                    <circle id="aDot" r="3.5" fill="#CCFF00"></circle>
+                </g>
+            </svg>
+
+            <!-- HUD -->
+            <div class="ana-hud absolute top-20 left-6 md:left-12 pointer-events-none text-[10px] md:text-xs tracking-widest">
+                <div class="text-[#CCFF00] mb-2">// ANATOMY_FILE</div>
+                <div id="hudPart" class="text-[#E0E0E0]">00 / 08</div>
+                <div class="text-[#555] mt-1 hidden md:block"><span data-bind="anatomy-label">2021 BMW M4 COMPETITION</span> — SCROLL TO DISASSEMBLE</div>
+            </div>
+
+            <!-- chapter rail -->
+            <div id="anatomyRail" class="absolute right-5 top-1/2 -translate-y-1/2 hidden md:flex flex-col items-end gap-1 z-10"></div>
+
+            <!-- story panels -->
+            <div id="anatomyPanels" class="absolute inset-0 pointer-events-none z-10"></div>
+
+            <!-- INSPECT MODE: entry button -->
+            <button id="inspectEnter" type="button" class="ins-enter" disabled aria-haspopup="dialog" aria-controls="inspectUI">
+                <iconify-icon icon="lucide:scan-search" width="16" stroke-width="1.5" aria-hidden="true"></iconify-icon> Inspect car
+            </button>
+
+            <!-- INSPECT MODE: UI (shown only while inspecting) -->
+            <div id="inspectUI" role="dialog" aria-modal="true" aria-labelledby="inspectTitle">
+                <div class="ins-tag"><span id="inspectTitle">// INSPECT_MODE</span> <b id="inspectViewName">— EXTERIOR</b></div>
+                <div class="ins-top">
+                    <button id="inspectNight" type="button" class="ins-btn" aria-pressed="false" title="Night: dim the scene and switch the lights on (N)">
+                        <iconify-icon icon="lucide:moon" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon><span>Night</span>
+                    </button>
+                    <button id="inspectShare" type="button" class="ins-btn" title="Copy a link to this car, paint and lighting">
+                        <iconify-icon icon="lucide:link" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon><span>Share</span>
+                    </button>
+                    <button id="inspectSave" type="button" class="ins-btn" title="Save this view as a picture">
+                        <iconify-icon icon="lucide:camera" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon><span>Save image</span>
+                    </button>
+                    <span class="ins-sep" aria-hidden="true"></span>
+                    <button id="inspectReset" type="button" class="ins-btn" title="Reset view (R)">
+                        <iconify-icon icon="lucide:rotate-ccw" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon><span>Reset view</span>
+                    </button>
+                    <button id="inspectExit" type="button" class="ins-btn" title="Exit inspect mode (Esc)">
+                        <iconify-icon icon="lucide:x" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon><span>Exit</span>
+                    </button>
+                </div>
+                <div id="inspectHotspots"></div>
+                <div id="inspectCard" class="ins-card" aria-live="polite"></div>
+                <div class="ins-hint" id="inspectHint">Drag to orbit · Scroll or pinch to zoom · Arrow keys + / − on the model</div>
+                <div class="ins-bar">
+                    <div class="ins-bar-in" role="toolbar" aria-label="Inspect views">
+                        <button type="button" class="ins-btn" data-view="brake" aria-pressed="false"><iconify-icon icon="lucide:disc-3" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon>Brakes</button>
+                        <button type="button" class="ins-btn" data-view="cockpit" aria-pressed="false"><iconify-icon icon="lucide:armchair" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon>Cockpit</button>
+                        <button type="button" class="ins-btn" data-view="paint" aria-pressed="false"><iconify-icon icon="lucide:palette" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon>Paint</button>
+                        <button type="button" class="ins-btn" data-view="underbody" aria-pressed="false"><iconify-icon icon="lucide:arrow-down-to-line" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon>Underbody</button>
+                    </div>
+                </div>
+                <div id="inspectToast" class="ins-toast" aria-hidden="true"></div>
+                <div id="inspectLive" class="sr-only" aria-live="polite"></div>
+            </div>
+
+            <!-- loader / error -->
+            <div id="anatomyLoader" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#080808] text-center px-6">
+                <div id="anatomyLoaderTxt" class="text-[#CCFF00] text-xs tracking-widest mb-4">LOADING_MODEL 00%</div>
+                <div class="w-48 h-[1px] bg-[#333333] overflow-hidden"><div id="anatomyLoaderBar" class="h-full w-full bg-[#CCFF00]" style="transform: scaleX(0); transform-origin: left; transition: transform .3s;"></div></div>
+                <div id="anatomyLoaderErr" class="max-w-md mt-2" style="display:none;">
+                    <p data-msg class="text-xs text-[#888] leading-relaxed mb-6"></p>
+                    <button id="anatomyFileBtn" type="button" class="border border-[#333] px-6 py-3 text-xs font-bold uppercase tracking-widest hover:border-[#CCFF00] hover:text-[#CCFF00] transition-colors duration-300">Select .glb file</button>
+                    <input id="anatomyFile" type="file" accept=".glb,.gltf,model/gltf-binary" class="hidden">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PERFORMANCE: same layout for every car, from cars.js -->
+    <section id="performance" class="relative bg-[#080808] py-24 border-b border-[#333333]">
+        <div class="absolute inset-0 grid-bg opacity-[.06] pointer-events-none"></div>
+        <div class="relative px-6 md:px-12 mb-12 flex items-end justify-between gap-6 border-b border-[#333333] pb-6">
+            <h2 class="sec-title font-display font-bold uppercase tracking-tighter">Performance</h2>
+            <div class="text-xs text-[#555] uppercase hidden md:block">// Manufacturer figures</div>
+        </div>
+        <div id="perfBody" class="relative px-6 md:px-12"></div>
+    </section>
+
+    <!-- SOUND LAB: rev the selected car (engine + audio from cars.js) -->
+    <section id="sound-lab" class="relative bg-[#080808] py-24 border-b border-[#333333] overflow-hidden">
+        <div class="absolute inset-0 grid-bg opacity-[.06] pointer-events-none"></div>
+        <div class="relative px-6 md:px-12 mb-14 flex items-end justify-between border-b border-[#333333] pb-6">
+            <h2 class="sec-title font-display font-bold uppercase tracking-tighter">Sound_Lab</h2>
+            <div class="text-xs text-[#555] uppercase hidden md:block">// <span data-bind="sound-car">BMW M4 Competition</span> · start it, hold the throttle</div>
+        </div>
+        <div class="relative px-6 md:px-12">
+
+            <!-- engine + throttle dock -->
+            <div id="engineDock" class="eng-dock" data-state="off" role="group" aria-label="Engine controls">
+                <span class="eng-tag">// ENGINE_CONTROL</span>
+                <div class="eng-head">
+                    <div class="eng-id" id="engId">S58 · 3.0 L TWIN-TURBO I6</div>
+                    <div class="eng-head-r">
+                        <span id="engChip" class="eng-chip" data-s="checking" role="status">AUDIO …</span>
+                        <div class="eng-btns">
+                            <button id="engMute" type="button" class="eng-btn" aria-label="Mute engine sound" aria-pressed="false" title="Mute">
+                                <iconify-icon id="engMuteIcon" icon="lucide:volume-2" width="16" stroke-width="1.5"></iconify-icon>
+                            </button>
+                            <button id="engStop" type="button" class="eng-btn eng-btn-stop" aria-label="Stop engine" title="Stop engine">
+                                <iconify-icon icon="lucide:square" width="14" stroke-width="1.5"></iconify-icon><span>STOP</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <p id="engNoAudio" class="eng-note" hidden>
+                    <iconify-icon icon="lucide:mic-off" width="16" stroke-width="1.5" aria-hidden="true"></iconify-icon>
+                    <span><b class="text-[#E0E0E0] font-normal">No engine recording for this car yet.</b> The gauge, throttle and simulation still work — silently.</span>
+                </p>
+
+                <button id="engStart" type="button" class="eng-start">
+                    <iconify-icon icon="lucide:power" width="18" stroke-width="1.5"></iconify-icon> Start engine
+                </button>
+
+                <div class="eng-body">
+                    <div class="eng-gauge"><svg id="engGauge" viewBox="0 0 240 240" aria-hidden="true"></svg></div>
+
+                    <div class="eng-read">
+                        <div class="eng-speed"><span id="engSpeed">000</span><small>KM/H</small></div>
+                        <div class="eng-meta">
+                            <span>GEAR <b id="engGear">N</b></span>
+                            <span>RPM <b id="engRpm">0000</b></span>
+                        </div>
+                        <div class="eng-mode" role="group" aria-label="Mode">
+                            <button type="button" data-mode="rev" class="on" aria-pressed="true">Rev in place</button>
+                            <button type="button" data-mode="drive" aria-pressed="false">Simulated drive</button>
+                        </div>
+                    </div>
+
+                    <button id="engThrottle" type="button" class="eng-throttle" aria-pressed="false" aria-label="Throttle. Press and hold, or hold Space or Up Arrow." disabled>
+                        <span class="eng-thr-label">Throttle</span>
+                        <small>HOLD · SPACE / ↑</small>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- COMPARE: only shown once 2+ cars are in cars.js -->
+    <section id="compare" class="relative bg-[#080808] py-24 border-b border-[#333333]">
+        <div class="px-6 md:px-12 mb-12 flex items-end justify-between gap-6 border-b border-[#333333] pb-6">
+            <h2 class="sec-title font-display font-bold uppercase tracking-tighter">Compare</h2>
+            <div class="text-xs text-[#555] uppercase hidden md:block">// Engine layout · drivetrain · performance</div>
+        </div>
+        <div class="px-6 md:px-12"><div id="raceBox"></div><div id="compareBody" class="cmp-wrap"></div></div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-[#333333] py-12 px-6 text-[10px] uppercase tracking-widest text-[#444] flex flex-col md:flex-row justify-between items-center gap-4">
+        <div>
+            © 2026 Car Anatomy. Explore how cars are built.
+        </div>
+        <div class="flex gap-6">
+            <a href="#" class="hover:text-[#CCFF00] transition-colors">Instagram</a>
+            <a href="#" class="hover:text-[#CCFF00] transition-colors">Twitter</a>
+            <a href="#" class="hover:text-[#CCFF00] transition-colors">Legal</a>
+        </div>
+    </footer>
+
+
+<script>
+/* ============================================================
+   SITE CONTENT FROM cars.js — Garage, Performance, Compare and
+   the small labels that name the selected car. Runs before the
+   line-drawing script below, which fills every [data-car] box.
+   ============================================================ */
+(function () {
+    var CA = window.CarAnatomy;
+    if (!CA || !CA.selected) return;
+    var car = CA.selected, cars = CA.cars;
+    var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var num = function (v) { return typeof v === 'number' ? v.toLocaleString('en-GB') : esc(v); };
+    var spec = function (c, k) { return (c.specs || {})[k]; };
+    var fmt = function (s) { return s ? num(s.value) + ' ' + esc(s.unit) : '—'; };
+
+    // labels that name the featured / selected car
+    var bind = {
+        'featured-trim': CA.featured ? CA.featured.trim : '',
+        'anatomy-label': car.anatomy && car.anatomy.label ? car.anatomy.label : car.trim,
+        'sound-car': car.shortName || (car.make + ' ' + car.model)
+    };
+    document.querySelectorAll('[data-bind]').forEach(function (el) { var v = bind[el.getAttribute('data-bind')]; if (v) el.textContent = v; });
+
+    /* ---------- Garage ---------- */
+    var list = document.getElementById('garageList');
+    if (list) {
+        list.innerHTML = cars.map(function (c, i) {
+            var sp = c.specs || {}, isSel = c === car;
+            var audio = c.engine && c.engine.audio && c.engine.audio.loops && c.engine.audio.loops.length;
+            var insp = c.anatomy && c.anatomy.inspect && ['brakes', 'cockpit', 'paint', 'underbody'].some(function (k) { return c.anatomy.inspect[k]; });
+            var feats = [
+                [!!(c.anatomy && c.anatomy.model), '3D anatomy'],
+                [!!insp, 'Inspect mode'],
+                [!!c.specs, 'Performance figures'],
+                [!!audio, audio ? 'Engine recording' : 'No engine recording yet']
+            ];
+            var stats = [['Power', fmt(sp.power)], ['Torque', fmt(sp.torque)], [(sp.accel && sp.accel.label) || '0–100 km/h', fmt(sp.accel)], ['Drivetrain', esc(sp.drivetrain || '—')]];
+            var btns = [];
+            if (c.anatomy && c.anatomy.model) btns.push('<a class="gar-btn is-primary" href="' + CA.href(c, '#anatomy') + '">Explore anatomy <iconify-icon icon="lucide:arrow-right" width="16" aria-hidden="true"></iconify-icon></a>');
+            if (c.specs) btns.push('<a class="gar-btn" href="' + CA.href(c, '#performance') + '">Performance</a>');
+            if (c.engine) btns.push('<a class="gar-btn" href="' + CA.href(c, '#sound-lab') + '">Sound Lab</a>');
+            return '<article class="group border-b border-[#333333] hover:bg-[#111111] transition-colors duration-500" aria-label="' + esc(c.trim) + '">' +
+                '<div class="grid grid-cols-1 lg:grid-cols-12 gap-0 min-h-[400px]">' +
+                  '<div class="lg:col-span-5 relative lg:border-r border-[#333333] overflow-hidden bg-[#0a0a0a] min-h-[260px]">' +
+                    '<div class="absolute inset-0 grid-bg opacity-[.08]"></div>' +
+                    (c.drawing ? '<div data-car="' + esc(c.drawing) + '" class="absolute inset-0 flex items-center justify-center p-6 md:p-10 text-[#5a5a5a] group-hover:text-[#E0E0E0] transition-colors duration-700"></div>' : '') +
+                    '<div class="gar-tags">' + (c.featured ? '<span class="gar-tag is-lime">Featured car</span>' : '') + (isSel && cars.length > 1 ? '<span class="gar-tag">Now viewing</span>' : '') + '</div>' +
+                  '</div>' +
+                  '<div class="lg:col-span-7 p-6 md:p-12 flex flex-col justify-between gap-8">' +
+                    '<div>' +
+                      '<div class="flex items-center gap-2 mb-4 text-[#555] text-xs"><iconify-icon icon="lucide:hash" width="12" aria-hidden="true"></iconify-icon> CAR ' + String(i + 1).padStart(2, '0') + (c.generation ? ' · ' + esc(c.generation) : '') + '</div>' +
+                      '<h3 class="font-display text-3xl md:text-5xl font-bold uppercase leading-none mb-5 group-hover:text-white transition-colors">' + esc(c.year) + ' — ' + esc(c.make) + '<br>' + esc(c.model) + '</h3>' +
+                      '<p class="text-xs tracking-widest uppercase text-[#CCFF00]">' + esc(c.trim) + '</p>' +
+                      (c.summary ? '<p class="text-sm leading-relaxed text-[#888] font-light mt-4 max-w-xl">' + esc(c.summary) + '</p>' : '') +
+                      '<div class="grid grid-cols-2 md:grid-cols-4 gap-6 py-7 border-t border-[#333333] mt-7">' +
+                        stats.map(function (s) { return '<div><span class="block text-[10px] text-[#555] mb-1 uppercase tracking-widest">' + esc(s[0]) + '</span><span class="text-sm">' + s[1] + '</span></div>'; }).join('') +
+                      '</div>' +
+                      '<ul class="gar-feats" aria-label="What you can explore">' + feats.map(function (f) { return '<li' + (f[0] ? '' : ' class="is-off"') + '>' + f[1] + '</li>'; }).join('') + '</ul>' +
+                    '</div>' +
+                    '<div class="flex flex-wrap gap-3 lg:justify-end">' + btns.join('') + '</div>' +
+                  '</div>' +
+                '</div>' +
+            '</article>';
+        }).join('');
+        var count = document.getElementById('garageCount');
+        if (count) count.textContent = '// ' + cars.length + (cars.length === 1 ? ' car' : ' cars') + ' · hover to spin the wheels';
+    }
+
+    /* ---------- Performance (selected car) ---------- */
+    var perf = document.getElementById('perfBody');
+    if (perf && car.specs) {
+        var sp = car.specs;
+        var tile = function (k, s, sub) { return '<div class="perf-tile"><div class="k">' + esc(k) + '</div><div class="v">' + (s ? num(s.value) + '<small>' + esc(s.unit) + '</small>' : '—') + '</div><div class="s">' + esc(sub || '') + '</div></div>'; };
+        var row = function (k, v) { return v ? '<div class="perf-row"><span>' + esc(k) + '</span><span>' + esc(v) + '</span></div>' : ''; };
+        perf.innerHTML =
+            '<div class="perf-head"><div><div class="perf-kicker">// PERFORMANCE_FILE</div><h3 class="perf-trim">' + esc(car.trim) + '</h3>' +
+            '<p class="perf-sub">' + esc([sp.engine, sp.drivetrain].filter(Boolean).join(' · ')) + '</p></div></div>' +
+            '<div class="perf-tiles">' +
+              tile('Power', sp.power, [sp.power && sp.power.alt, sp.power && sp.power.at && '@ ' + sp.power.at].filter(Boolean).join(' · ')) +
+              tile('Torque', sp.torque, [sp.torque && sp.torque.alt, sp.torque && sp.torque.at && '@ ' + sp.torque.at].filter(Boolean).join(' · ')) +
+              tile((sp.accel && sp.accel.label) || '0–100 km/h', sp.accel, 'Acceleration') +
+            '</div>' +
+            '<div class="perf-rows">' +
+              row('Engine', sp.engine) + row('Layout', sp.layout) + row('Displacement', sp.displacement) + row('Redline', sp.redline) +
+              row('Drivetrain', sp.drivetrain) + row('Gearbox', sp.gearbox) +
+              row('Top speed', sp.topSpeed ? num(sp.topSpeed.value) + ' ' + sp.topSpeed.unit + (sp.topSpeed.note ? ' (' + sp.topSpeed.note + ')' : '') : '') +
+            '</div>' +
+            '<p class="perf-note">Figures for the ' + esc(car.trim) + ', as published by the manufacturer.</p>';
+    }
+
+    /* ---------- Compare (2+ cars) ---------- */
+    var cmp = document.getElementById('compareBody');
+    if (cmp && cars.length >= 2) {
+        var cell = function (c, k) {
+            var s = spec(c, k);
+            if (s == null || s === '') return '—';
+            if (typeof s === 'object') return num(s.value) + ' ' + esc(s.unit);
+            return esc(s);
+        };
+        // highlight the best figure: highest power / torque / top speed, lowest 0–100
+        var best = function (k, low) {
+            var vals = cars.map(function (c) { var s = spec(c, k); return s && typeof s.value === 'number' ? s.value : null; });
+            var ok = vals.filter(function (v) { return v != null; });
+            if (ok.length < 2) return function () { return false; };
+            var b = low ? Math.min.apply(null, ok) : Math.max.apply(null, ok);
+            return function (i) { return vals[i] === b; };
+        };
+        var groups = [
+            ['Engine layout', [['Engine', 'engine'], ['Layout', 'layout'], ['Displacement', 'displacement'], ['Redline', 'redline']]],
+            ['Drivetrain', [['Driven wheels', 'drivetrain'], ['Gearbox', 'gearbox']]],
+            ['Performance', [['Power', 'power'], ['Torque', 'torque'], ['0–100 km/h', 'accel', true], ['Top speed', 'topSpeed']]]
+        ];
+        cmp.innerHTML = '<table class="cmp"><thead><tr><th scope="col"><span class="sr-only">Spec</span></th>' +
+            cars.map(function (c) { return '<th scope="col">' + esc(c.shortName || c.make + ' ' + c.model) + '<small>' + esc(c.trim) + '</small></th>'; }).join('') + '</tr></thead><tbody>' +
+            groups.map(function (g) {
+                return '<tr class="grp"><th colspan="' + (cars.length + 1) + '">' + esc(g[0]) + '</th></tr>' + g[1].map(function (r) {
+                    var isBest = typeof (spec(cars[0], r[1]) || {}).value === 'number' ? best(r[1], r[2]) : function () { return false; };
+                    return '<tr><th scope="row">' + esc(r[0]) + '</th>' + cars.map(function (c, i) { return '<td' + (isBest(i) ? ' class="best"' : '') + '>' + cell(c, r[1]) + '</td>'; }).join('') + '</tr>';
+                }).join('');
+            }).join('') + '</tbody></table>';
+    }
+
+    /* ---------- 0–100 sprint (2+ cars with an engine model and a 0–100 figure) ---------- */
+    var raceBox = document.getElementById('raceBox');
+    var racers = cars.filter(function (c) { return c.engine && c.engine.gears && (spec(c, 'accel') || {}).value > 0; }).slice(0, 3);
+    if (raceBox && racers.length >= 2) {
+        var ticks = [0, 20, 40, 60, 80, 100];
+        raceBox.innerHTML = '<div class="race" id="race">' +
+            '<div class="race-head"><div><div class="race-kicker">// SPRINT_TEST</div><h3 class="race-title">0–100 km/h</h3>' +
+            '<p class="race-sub">Both cars launch together at full throttle. Revs, gear changes and engine sound come from the Sound Lab simulation, paced so each car hits 100 km/h at its published time.</p></div>' +
+            '<div class="race-ctl"><button type="button" class="race-btn" id="raceSound" aria-pressed="true"><iconify-icon icon="lucide:volume-2" width="14" aria-hidden="true"></iconify-icon><span>Sound on</span></button>' +
+            '<button type="button" class="race-btn is-go" id="raceGo"><iconify-icon icon="lucide:flag" width="14" aria-hidden="true"></iconify-icon><span>Race</span></button></div></div>' +
+            '<div class="race-lanes">' + racers.map(function (c, i) {
+                return '<div class="race-lane" data-i="' + i + '">' +
+                    '<div class="race-meta"><span class="race-name">' + esc(c.shortName || c.make + ' ' + c.model) + '</span><span class="race-time">0.00 s</span></div>' +
+                    '<div class="race-track"><div class="race-road"></div><div class="race-fill"></div><div class="race-finish" title="100 km/h"></div>' +
+                      ticks.map(function (t) { return '<span class="race-tick" style="left: calc(var(--carw) * .96 + (100% - var(--carw)) * ' + (t / 100) + ')">' + t + '</span>'; }).join('') +
+                      '<div class="race-car"' + (c.drawing ? ' data-car="' + esc(c.drawing) + '"' : '') + '></div></div>' +
+                    '<div class="race-hud"><span><b class="race-kmh">000</b>km/h</span><span><b class="race-gear">–</b>gear</span>' +
+                      '<span class="race-rpm"><span class="race-bar"><i></i></span><span class="race-rpmv">0 rpm</span></span></div>' +
+                '</div>';
+            }).join('') + '<div class="race-count" aria-hidden="true"></div></div>' +
+            '<div class="race-result" aria-live="polite">Press <strong>Race</strong> to launch both cars.</div>' +
+            '</div>';
+    }
+})();
+</script>
+<script>
+(function () {
+    var NS = 'http://www.w3.org/2000/svg';
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ---------- line-art cars (front faces right) ---------- */
+    var CARS = {
+        // Porsche 911 GT3 RS (992): traced from the side view of the 3D model
+        gt3rs: {
+            wheels: [204, 601], wheelY: 195, wheelStyle: 'gt3rs',
+            body: 'M 40 214 L 32 205 L 33 168 L 31 135 L 38 124 L 50 120 L 50 106 L 72 100 L 100 95 C 140 82 190 64 235 53 C 268 43 310 36 360 36 C 395 36 418 39 440 49 C 470 64 505 86 545 100 C 600 105 650 112 690 128 C 720 138 745 150 762 164 L 767 190 L 766 214 L 745 222 L 660 226 A 66 66 0 1 0 543 226 L 262 226 A 66 66 0 1 0 145 226 L 136 226 L 60 222 Z',
+            glass: 'M 215 98 C 226 76 262 58 312 53 L 400 52 C 432 54 454 72 474 104 L 330 106 C 282 104 242 101 215 98 Z',
+            detail: [
+                'M 312 54 L 318 104',
+                'M 318 104 C 311 132 314 172 330 201 L 334 207 L 515 207 L 516 112',
+                'M 326 131 C 334 126 352 126 362 131 C 352 136 334 136 326 131 Z',
+                'M 438 96 C 446 87 466 87 476 92 L 478 104 C 468 110 450 110 440 106 Z',
+                'M 252 114 C 266 118 272 132 278 150',
+                'M 560 108 L 600 106 M 566 114 L 604 112',
+                'M 42 34 L 110 31 L 118 38 L 50 44 Z',
+                'M 100 40 C 110 60 120 80 128 94',
+                'M 52 118 L 118 120 M 52 124 L 112 126',
+                'M 60 214 L 136 216 M 700 190 L 760 186 M 720 214 L 766 214',
+                'M 262 214 L 543 214'
+            ],
+            head: 'M 652 138 C 652 126 668 118 684 120 C 700 122 708 132 706 144 C 704 154 692 158 678 156 C 662 154 652 148 652 138 Z'
+        },
+        // BMW M4 Competition (G82): traced from the side view of the 3D model
+        m4: {
+            wheels: [197, 639], wheelY: 205, wheelStyle: 'm4',
+            body: 'M 38 214 L 31 194 L 36 180 L 33 171 L 38 160 L 54 148 L 48 136 L 52 122 L 46 116 L 45 101 L 62 98 C 82 96 104 93 121 90 C 152 80 188 67 222 57 C 258 47 310 41 360 40.5 C 400 40.5 428 46 448 55 L 543 106 C 600 106 650 110 690 118 C 718 125 742 135 758 144 L 767 151 C 770 170 769 188 766 204 L 764 222 L 768 228 L 742 232 L 692 229 A 58 58 0 1 0 586 229 L 578 235 L 258 234 L 250 229 A 58 58 0 1 0 144 229 L 104 222 L 62 216 Z',
+            glass: 'M 217 91 L 223 78 C 262 64 312 56 360 55.5 C 390 55.5 408 57 425 64 C 452 76 480 93 506 111 L 325 104 C 288 101 252 95 217 91 Z',
+            detail: [
+                'M 320 83 L 326 104',
+                'M 326 104 C 317 118 317 142 321 157 C 327 180 335 196 345 207 C 352 212 364 213 374 213 L 533 215 L 536 140 C 534 126 528 118 520 114',
+                'M 337 128 C 345 118 365 118 373 129 C 364 138 345 138 337 128 Z',
+                'M 464 92 C 474 89 490 90 497 95 L 497 105 C 490 110 476 111 466 108 Z',
+                'M 50 118 C 70 112 105 112 122 118 C 124 124 116 131 104 134 C 84 137 64 136 50 134 Z',
+                'M 161 107 h 24 q 6 0 6 6 v 5 q 0 6 -6 6 h -24 q -7 0 -7 -6 v -5 q 0 -6 7 -6 z',
+                'M 96 137 C 104 148 130 153 160 159',
+                'M 543 134 L 570 152 L 567 166 Z',
+                'M 258 203 L 340 204 M 258 219 L 578 221',
+                'M 548 110 C 610 112 660 120 700 133 C 716 138 734 141 750 143',
+                'M 682 144 L 670 155',
+                'M 759 150 C 756 170 757 190 754 211',
+                'M 712 226 L 722 205 L 752 190 M 722 205 L 720 229',
+                'M 232 53 L 237 43 C 248 42 260 44 266 47',
+                'M 36 180 L 74 184 M 40 206 h 18'
+            ],
+            head: 'M 682 144 C 690 139 714 141 730 147 C 744 152 752 158 756 163 C 742 165 728 163 716 160 C 704 156 694 150 682 144 Z'
+        },
+        coupe: {
+            body: 'M 36 214 L 36 196 C 36 182 52 176 84 172 L 170 164 C 206 124 262 96 338 90 L 490 90 C 548 92 600 120 640 160 L 722 170 C 752 174 770 186 770 206 L 770 214 L 676 214 A 46 46 0 0 0 584 214 L 226 214 A 46 46 0 0 0 134 214 Z',
+            glass: 'M 205 160 C 236 126 280 108 340 104 L 486 104 C 534 106 572 128 604 158 Z',
+            detail: ['M 410 104 L 404 160', 'M 330 164 L 326 212', 'M 482 164 L 486 212', 'M 372 176 L 404 176', 'M 700 208 L 770 208', 'M 36 200 L 78 194', 'M 744 198 h 16 v 8 h -16 z'],
+            head: 'M 724 178 L 762 192 L 748 194 L 718 184 Z'
+        },
+        gt: {
+            body: 'M 36 214 L 36 198 C 40 186 68 180 108 174 C 170 152 238 106 330 94 C 400 86 470 90 522 112 C 562 130 604 154 652 164 C 712 172 760 180 770 202 L 770 214 L 676 214 A 46 46 0 0 0 584 214 L 226 214 A 46 46 0 0 0 134 214 Z',
+            glass: 'M 262 134 C 306 108 372 98 436 102 C 484 106 516 122 544 142 Z',
+            detail: ['M 440 104 L 430 148', 'M 520 150 L 524 212', 'M 300 160 L 298 212', 'M 36 192 L 84 184', 'M 738 196 L 768 198'],
+            head: 'M 726 182 L 764 194 L 750 197 L 722 188 Z'
+        }
+    };
+    function wheel(cx) {
+        var s = '';
+        for (var i = 0; i < 10; i++) s += '<line x1="9" y1="0" x2="27" y2="0" transform="rotate(' + (i * 36) + ')"/>';
+        return '<g transform="translate(' + cx + ' 214)"><g class="car-wheel"><circle r="42"/><circle r="28"/><circle r="7"/>' + s +
+            '<circle cx="0" cy="-35" r="2.4" fill="#CCFF00" stroke="none"/></g>' +
+            '<path d="M 12 -16 A 20 20 0 0 1 20 -2" stroke="#CCFF00" stroke-width="5" stroke-linecap="butt"/></g>';
+    }
+    // M4 wheel: bigger tyre (r 53) and rim, five forked double spokes
+    function wheelM4(cx, cy) {
+        var s = '';
+        for (var i = 0; i < 5; i++) s += '<path d="M 8 -3 L 20 -5 L 38 -13 M 8 3 L 20 5 L 38 13 M 20 -5 L 40 -2 M 20 5 L 40 2" transform="rotate(' + (i * 72) + ')"/>';
+        return '<g transform="translate(' + cx + ' ' + cy + ')"><g class="car-wheel"><circle r="52"/><circle r="41"/><circle r="8"/>' + s +
+            '<circle cx="0" cy="-46.5" r="2.4" fill="#CCFF00" stroke="none"/></g>' +
+            '<path d="M 18 -24 A 30 30 0 0 1 30 -3" stroke="#CCFF00" stroke-width="6" stroke-linecap="butt"/></g>';
+    }
+    // GT3 RS wheel: tall tyre (r 62), centre-lock hub, ten slim spokes
+    function wheelGT3RS(cx, cy) {
+        var s = '';
+        for (var i = 0; i < 10; i++) s += '<path d="M 10 -2 L 48 -4" transform="rotate(' + (i * 36) + ')"/>';
+        return '<g transform="translate(' + cx + ' ' + cy + ')"><g class="car-wheel"><circle r="62"/><circle r="52"/><circle r="11"/><circle r="5"/>' + s +
+            '<circle cx="0" cy="-57" r="2.4" fill="#CCFF00" stroke="none"/></g>' +
+            '<path d="M 22 -28 A 36 36 0 0 1 36 -4" stroke="#CCFF00" stroke-width="7" stroke-linecap="butt"/></g>';
+    }
+    var WHEELS = { m4: function (x, y) { return wheelM4(x, y); }, gt3rs: function (x, y) { return wheelGT3RS(x, y); } };
+    function carSVG(kind, hero) {
+        var k = CARS[kind] || CARS.coupe, i = 2;
+        var beam = hero
+            ? '<defs><linearGradient id="beamG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#CCFF00" stop-opacity=".30"/><stop offset="1" stop-color="#CCFF00" stop-opacity="0"/></linearGradient></defs>' +
+              '<polygon class="car-fade" points="764,190 1500,110 1500,300 764,198" fill="url(#beamG)" stroke="none"/>'
+            : '';
+        return '<svg viewBox="0 0 800 300" class="car-svg" fill="none" stroke="currentColor" stroke-width="' + (hero ? 1.6 : 2) + '" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible" aria-hidden="true">' +
+            beam +
+            '<path class="car-line" pathLength="1" style="--i:0" d="' + k.body + '"/>' +
+            '<path class="car-line" pathLength="1" style="--i:1" d="' + k.glass + '"/>' +
+            k.detail.map(function (d) { return '<path class="car-line" pathLength="1" style="--i:' + (i++) + '" d="' + d + '"/>'; }).join('') +
+            '<path class="car-fade" d="' + k.head + '" fill="#CCFF00" stroke="none"/>' +
+            (k.wheels ? k.wheels.map(function (x) { return (WHEELS[k.wheelStyle] || WHEELS.m4)(x, k.wheelY); }).join('') : wheel(180) + wheel(630)) +
+            '<line x1="0" y1="258" x2="800" y2="258" stroke-opacity=".25" stroke-width="1"/></svg>';
+    }
+    document.querySelectorAll('[data-car]').forEach(function (el) {
+        el.innerHTML = carSVG(el.getAttribute('data-car'), el.hasAttribute('data-hero'));
+    });
+
+    /* ---------- hero road: lane dashes rushing toward the viewer ---------- */
+    var road = document.getElementById('heroRoad');
+    var hero = document.getElementById('top');
+    var pathEls = [], lanes = [0, -560, 560], H = 540, CX = 800, N = 14, phase = 0;
+    if (road) {
+        road.innerHTML =
+            '<defs><linearGradient id="roadFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + H + '">' +
+            '<stop offset="0" stop-color="#CCFF00" stop-opacity="0"/><stop offset="1" stop-color="#CCFF00" stop-opacity=".55"/></linearGradient>' +
+            '<linearGradient id="edgeFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + H + '">' +
+            '<stop offset="0" stop-color="#333" stop-opacity="0"/><stop offset="1" stop-color="#3a3a3a" stop-opacity="1"/></linearGradient></defs>' +
+            '<line x1="0" y1="0.5" x2="1600" y2="0.5" stroke="#CCFF00" stroke-opacity=".12"/>' +
+            [-1700, 1700].map(function (o) { return '<line x1="' + CX + '" y1="0" x2="' + (CX + o) + '" y2="' + H + '" stroke="url(#edgeFade)" stroke-width="2"/>'; }).join('');
+        lanes.forEach(function (l) {
+            var p = document.createElementNS(NS, 'path');
+            p.setAttribute('fill', 'url(#roadFade)');
+            p.setAttribute('opacity', l === 0 ? '1' : '.55');
+            road.appendChild(p); pathEls.push(p);
+        });
+        var drawRoad = function () {
+            lanes.forEach(function (off, li) {
+                var d = '';
+                for (var i = 0; i < N; i++) {
+                    var t0 = (i + phase) / N, t1 = Math.min(1, t0 + 0.5 / N);
+                    if (t0 >= 1 || t0 < 0) continue;
+                    var y0 = H * Math.pow(t0, 2.2), y1 = H * Math.pow(t1, 2.2);
+                    var x0 = CX + off * (y0 / H), x1 = CX + off * (y1 / H);
+                    var w0 = 0.6 + 7 * (y0 / H), w1 = 0.6 + 7 * (y1 / H);
+                    d += 'M' + (x0 - w0).toFixed(1) + ' ' + y0.toFixed(1) + 'L' + (x0 + w0).toFixed(1) + ' ' + y0.toFixed(1) +
+                         'L' + (x1 + w1).toFixed(1) + ' ' + y1.toFixed(1) + 'L' + (x1 - w1).toFixed(1) + ' ' + y1.toFixed(1) + 'Z';
+                }
+                pathEls[li].setAttribute('d', d);
+            });
+        };
+        drawRoad();
+        var visible = true, lastT = performance.now();
+        if ('IntersectionObserver' in window && hero) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }, { threshold: 0 }).observe(hero);
+        (function loop(now) {
+            requestAnimationFrame(loop);
+            // the first frame's timestamp can be a little earlier than lastT; a negative step would push
+            // phase below 0, and Math.pow(negative, 2.2) in drawRoad() is NaN — so keep both non-negative
+            var dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000)); lastT = now;
+            if (!visible || reduce) return;
+            phase = (phase + dt * 0.55) % 1;
+            drawRoad();
+        })(performance.now());
+    }
+
+    /* ---------- tachometer ---------- */
+    var tach = document.getElementById('heroTach');
+    if (tach) {
+        var C = 120, R = 100, A0 = 150, SWEEP = 240;
+        var ang = function (v) { return A0 + (v / 9) * SWEEP; };
+        var pt = function (a, r) { var rad = a * Math.PI / 180; return [C + r * Math.cos(rad), C + r * Math.sin(rad)]; };
+        var g = '<circle cx="120" cy="120" r="112" fill="rgba(8,8,8,.55)" stroke="#333"/>';
+        var a1 = pt(ang(0), R), a2 = pt(ang(9), R), r1 = pt(ang(7.5), R);
+        g += '<path d="M ' + a1[0] + ' ' + a1[1] + ' A ' + R + ' ' + R + ' 0 1 1 ' + a2[0] + ' ' + a2[1] + '" fill="none" stroke="#333" stroke-width="1"/>';
+        g += '<path d="M ' + r1[0] + ' ' + r1[1] + ' A ' + R + ' ' + R + ' 0 0 1 ' + a2[0] + ' ' + a2[1] + '" fill="none" stroke="#CCFF00" stroke-width="3"/>';
+        for (var v = 0; v <= 9; v += 0.5) {
+            var major = v % 1 === 0, p1 = pt(ang(v), R - (major ? 12 : 6)), p2 = pt(ang(v), R - 1);
+            g += '<line x1="' + p1[0] + '" y1="' + p1[1] + '" x2="' + p2[0] + '" y2="' + p2[1] + '" stroke="' + (v >= 7.5 ? '#CCFF00' : '#888') + '" stroke-width="' + (major ? 1.5 : 1) + '"/>';
+            if (major) { var tp = pt(ang(v), R - 26); g += '<text x="' + tp[0] + '" y="' + (tp[1] + 3.5) + '" text-anchor="middle" font-size="10" fill="#E0E0E0" font-family="JetBrains Mono, monospace">' + v + '</text>'; }
+        }
+        g += '<text x="120" y="158" text-anchor="middle" font-size="8" fill="#555" letter-spacing="2" font-family="JetBrains Mono, monospace">x1000 RPM</text>' +
+             '<text id="tachSpeed" x="120" y="196" text-anchor="middle" font-size="26" font-weight="800" fill="#E0E0E0" font-family="Syne, sans-serif">000</text>' +
+             '<text x="120" y="210" text-anchor="middle" font-size="8" fill="#555" letter-spacing="2" font-family="JetBrains Mono, monospace">KM/H</text>' +
+             '<g class="needle" id="tachNeedle" style="transform: rotate(' + A0 + 'deg)"><line x1="120" y1="120" x2="198" y2="120" stroke="#CCFF00" stroke-width="2" stroke-linecap="round"/><line x1="120" y1="120" x2="100" y2="120" stroke="#CCFF00" stroke-width="4" stroke-linecap="round"/></g>' +
+             '<circle cx="120" cy="120" r="6" fill="#080808" stroke="#CCFF00" stroke-width="1.5"/>';
+        tach.innerHTML = g;
+        var needle = document.getElementById('tachNeedle'), spd = document.getElementById('tachSpeed');
+        var shown = 0, aimSpd = 0, raf2 = 0, started = false;
+        var setRpm = function (v) { needle.style.transform = 'rotate(' + ang(v) + 'deg)'; };
+        var tick = function () {
+            shown += (aimSpd - shown) * 0.06;
+            spd.textContent = String(Math.round(shown)).padStart(3, '0');
+            raf2 = requestAnimationFrame(tick);
+        };
+        var begin = function () {
+            if (started) return; started = true;
+            tick();
+            setTimeout(function () { aimSpd = 248; setRpm(7.4); }, 700);       // launch: rev to the limiter
+            setTimeout(function () { needle.classList.add('settle'); aimSpd = 132; setRpm(3.1); }, 3400); // then cruise
+            setInterval(function () {                                            // idle flutter
+                if (reduce) return;
+                setRpm(3.0 + Math.random() * 0.35); aimSpd = 129 + Math.random() * 6;
+            }, 1500);
+        };
+        if (document.getElementById('preloader')) document.addEventListener('preloader:done', begin);
+        else begin();
+        setTimeout(begin, 45000);
+    }
+    // if there is no preloader (or it failed), still reveal the hero
+    if (!document.getElementById('preloader')) document.body.classList.add('is-loaded');
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     ENGINE + THROTTLE — the selected car's engine and recordings
+     come from cars.js (engine + engine.audio). Without an `engine`
+     block the Sound Lab is hidden; without recordings it runs
+     silently and says so.
+     ============================================================ */
+  var CAR = window.CarAnatomy && window.CarAnatomy.selected;
+  var ENG = CAR && CAR.engine;
+  if (!ENG) return;
+  var AUD = ENG.audio || {};
+  var ENGINE_AUDIO = {
+    basePath: AUD.basePath || 'audio/',
+    loops: (AUD.loops || []).slice(),
+    start: AUD.start, stop: AUD.stop,
+    startSeconds: AUD.startSeconds || 1.3,
+    volume: AUD.volume != null ? AUD.volume : 0.9
+  };
+  var MAX_PITCH = AUD.maxPitch || 7;     // how far (×) a loop may be pitched up
+
+  /* ---------- car model (approximate figures for the physics) ---------- */
+  var IDLE = ENG.idleRpm || 800, REDLINE = ENG.redlineRpm || 7000, SPEED_LIMIT = ENG.limiterKmh || 250;
+  var GEARS = ENG.gears || [0, 3.6, 2.2, 1.55, 1.2, 1.0, 0.84], TOP = GEARS.length - 1;
+  var FINAL = ENG.finalDrive || 3.5, WHEEL_R = ENG.wheelRadius || 0.33, MASS = ENG.massKg || 1600;
+  var TORQUE = ENG.torqueCurve || [[0, 0], [1000, 200], [REDLINE, 300]];   // [rpm, Nm]
+  var RS = REDLINE / 7200;               // scales shift points for engines that rev higher or lower than the M4
+  var LIMIT = REDLINE - 350;             // where the rev limiter bounces
+  // hand-over from the start clip to the loops: a quick synthetic blip (for clips without their own flare),
+  // or — when the clip already flares — start the loops at the clip's last rpm and ease down to idle
+  var FLARE_RPM = AUD.flareRpm != null ? AUD.flareRpm : 1100;
+  var START_RPM = AUD.startRpm != null ? AUD.startRpm : IDLE + 150;
+  var SETTLE_TAU = AUD.settleSeconds || 0;
+
+  var dock = document.getElementById('engineDock');
+  if (!dock) return;
+  var section = document.getElementById('sound-lab');
+  var idEl = document.getElementById('engId'); if (idEl && ENG.label) idEl.textContent = ENG.label;
+  var noAudio = document.getElementById('engNoAudio');
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    start: $('engStart'), stop: $('engStop'), mute: $('engMute'), muteIcon: $('engMuteIcon'), chip: $('engChip'),
+    speed: $('engSpeed'), gear: $('engGear'), rpm: $('engRpm'), thr: $('engThrottle'), gauge: $('engGauge')
+  };
+  var modeBtns = dock.querySelectorAll('[data-mode]');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var clamp = function (x, a, b) { return Math.min(b, Math.max(a, x)); };
+
+  /* ---------- state ---------- */
+  var S = {
+    state: 'off',          // off | cranking | running | stopping
+    mode: 'rev',           // rev | drive
+    rpm: 0, speed: 0,      // rpm, km/h
+    gear: 0, shiftT: 0,
+    thr: 0,                // smoothed pedal 0..1
+    t0: 0, clock: 0,
+    muted: false, inView: true
+  };
+  var ptr = new Set(), keys = new Set();
+
+  /* ---------- gauge (0–8 x1000 rpm) ---------- */
+  var A0 = 150, SWEEP = 240, MAXK = Math.max(8, Math.ceil((REDLINE + 500) / 1000));
+  var ang = function (k) { return A0 + (k / MAXK) * SWEEP; };
+  var pol = function (a, r) { var q = a * Math.PI / 180; return [120 + r * Math.cos(q), 120 + r * Math.sin(q)]; };
+  var needle;
+  (function buildGauge() {
+    var R = 100, g = '<circle cx="120" cy="120" r="112" fill="rgba(8,8,8,.6)" stroke="#333"/>';
+    var p0 = pol(ang(0), R), p1 = pol(ang(MAXK), R), pr = pol(ang(REDLINE / 1000), R);
+    g += '<path d="M ' + p0[0] + ' ' + p0[1] + ' A ' + R + ' ' + R + ' 0 1 1 ' + p1[0] + ' ' + p1[1] + '" fill="none" stroke="#333"/>';
+    g += '<path d="M ' + pr[0] + ' ' + pr[1] + ' A ' + R + ' ' + R + ' 0 0 1 ' + p1[0] + ' ' + p1[1] + '" fill="none" stroke="#CCFF00" stroke-width="4"/>';
+    for (var v = 0; v <= MAXK + 0.001; v += 0.5) {
+      var major = Math.abs(v % 1) < 0.001, a = pol(ang(v), R - (major ? 14 : 7)), b = pol(ang(v), R - 1);
+      g += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + (v >= REDLINE / 1000 ? '#CCFF00' : '#888') + '" stroke-width="' + (major ? 2 : 1) + '"/>';
+      if (major) { var t = pol(ang(v), R - 30); g += '<text x="' + t[0] + '" y="' + (t[1] + 4) + '" text-anchor="middle" font-size="13" fill="#E0E0E0" font-family="JetBrains Mono, monospace">' + v + '</text>'; }
+    }
+    g += '<text x="120" y="168" text-anchor="middle" font-size="9" fill="#555" letter-spacing="2" font-family="JetBrains Mono, monospace">x1000 RPM</text>' +
+         '<g id="engNeedle" transform="rotate(' + A0 + ' 120 120)"><line x1="104" y1="120" x2="200" y2="120" stroke="#CCFF00" stroke-width="3" stroke-linecap="round"/></g>' +
+         '<circle cx="120" cy="120" r="8" fill="#080808" stroke="#CCFF00" stroke-width="2"/>';
+    el.gauge.innerHTML = g;
+    needle = $('engNeedle');
+  })();
+
+  /* ============================================================
+     AUDIO (Web Audio). Nothing starts until "Start engine" is pressed.
+     ============================================================ */
+  var A = {
+    status: 'checking',     // checking | ready | loading | on | unavailable
+    ctx: null, master: null, filter: null, layers: [], buffers: null, loading: null,
+    usable: [],             // loops that actually exist on the server
+    startBuf: null, stopBuf: null, running: false, gain: 1
+  };
+  function setChip(s, text) {
+    A.status = s; el.chip.dataset.s = s; el.chip.textContent = text;
+    el.chip.title = s === 'unavailable' ? 'No recording for this car. Add files to the audio folder and list them under engine.audio in cars.js.' : '';
+    if (noAudio) noAudio.hidden = s !== 'unavailable';
+  }
+  function chipFor() {
+    if (A.status === 'unavailable') return;
+    if (A.running) setChip('on', S.muted ? 'MUTED' : 'AUDIO ON'); else if (A.status !== 'loading') setChip('ready', 'AUDIO READY');
+  }
+  var url = function (f) { return ENGINE_AUDIO.basePath + f; };
+
+  function exists(u) {
+    return fetch(u, { method: 'HEAD' }).then(function (r) {
+      var ct = (r.headers.get('content-type') || '').toLowerCase();
+      return r.ok && ct.indexOf('text/html') === -1;
+    }).catch(function () { return false; });
+  }
+  function probe() {
+    if (!ENGINE_AUDIO.loops.length) { A.usable = []; setChip('unavailable', 'NO RECORDING'); A.probing = Promise.resolve(); return A.probing; }
+    var loops = ENGINE_AUDIO.loops.slice().sort(function (a, b) { return a.rpm - b.rpm; });
+    A.probing = Promise.all(loops.map(function (l) { return exists(url(l.file)); })).then(function (ok) {
+      A.usable = loops.filter(function (l, i) { return ok[i]; });
+      if (A.usable.length >= 2) setChip('ready', 'AUDIO READY');
+      else setChip('unavailable', 'NO RECORDING');
+    });
+    return A.probing;
+  }
+
+  function decode(buf) {
+    return new Promise(function (res, rej) { A.ctx.decodeAudioData(buf, res, rej); });
+  }
+  function fetchBuf(u) {
+    return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(decode);
+  }
+  function loadAudio() {
+    if (A.loading) return A.loading;
+    setChip('loading', 'LOADING AUDIO…');
+    var jobs = A.usable.map(function (l) { return fetchBuf(url(l.file)).then(function (b) { return { cfg: l, buf: b }; }); });
+    var opt = function (f) { return f ? fetchBuf(url(f)).catch(function () { return null; }) : Promise.resolve(null); };
+    A.loading = Promise.all([Promise.all(jobs), opt(ENGINE_AUDIO.start), opt(ENGINE_AUDIO.stop)]).then(function (r) {
+      A.buffers = r[0]; A.startBuf = r[1]; A.stopBuf = r[2];
+    }).catch(function () {
+      A.buffers = null; A.usable = []; setChip('unavailable', 'NO RECORDING');
+    });
+    return A.loading;
+  }
+
+  function ensureContext() {
+    if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { A.usable = []; setChip('unavailable', 'NO AUDIO SUPPORT'); return; }
+    A.ctx = new AC();
+    A.master = A.ctx.createGain(); A.master.gain.value = 0;
+    A.filter = A.ctx.createBiquadFilter(); A.filter.type = 'lowpass'; A.filter.frequency.value = 4000; A.filter.Q.value = 0.4;
+    var comp = A.ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
+    A.fx = A.ctx.createGain();                      // start-up / shut-off one-shots
+    A.filter.connect(A.master); A.master.connect(comp); A.fx.connect(comp); comp.connect(A.ctx.destination);
+    if (A.ctx.state === 'suspended') A.ctx.resume();
+  }
+
+  function startLoops() {
+    if (!A.ctx || !A.buffers || A.layers.length) return;
+    A.layers = A.buffers.map(function (b) {
+      var src = A.ctx.createBufferSource(); src.buffer = b.buf; src.loop = true;
+      var g = A.ctx.createGain(); g.gain.value = 0;
+      src.connect(g); g.connect(A.filter); src.start(0, Math.random() * Math.max(0.1, b.buf.duration - 0.2));
+      return { src: src, g: g, rpm: b.cfg.rpm };
+    });
+    A.running = true; chipFor();
+  }
+  function stopLoops() {
+    A.layers.forEach(function (l) { try { l.src.stop(); } catch (e) {} l.src.disconnect(); l.g.disconnect(); });
+    A.layers = []; A.running = false;
+    if (A.status !== 'unavailable') setChip('ready', 'AUDIO READY');
+  }
+  function oneShot(buf, gain) {
+    if (!A.ctx || !buf) return;
+    var s = A.ctx.createBufferSource(); s.buffer = buf;
+    var g = A.ctx.createGain(); g.gain.value = (gain == null ? 1 : gain);
+    s.connect(g); g.connect(A.fx); s.start();
+  }
+
+  var shiftDip = 1;
+  function updateAudio(dt) {
+    if (!A.ctx) return;
+    var now = A.ctx.currentTime, r = S.rpm, n = A.layers.length;
+    A.fx.gain.setTargetAtTime((S.muted || !S.inView) ? 0 : 1, now, 0.05);
+    if (!n) return;
+
+    // loudness: fades with the engine, mute, and when the section is off-screen
+    var eng = S.state === 'cranking' ? 0 : clamp(r / IDLE, 0, 1);
+    // overrun: while revs fall off-throttle, pitch sits lower and the level drops a little; both ease back to normal near idle
+    var ov = (S.overrun || 0) * clamp((r - IDLE) / 900, 0, 1);
+    var pitchMul = 1 - 0.2 * ov;
+    var target = (S.muted || !S.inView) ? 0 : ENGINE_AUDIO.volume * Math.pow(eng, 0.7) * (0.72 + 0.28 * S.thr) * shiftDip * (1 - 0.25 * ov);
+    A.master.gain.setTargetAtTime(target, now, 0.05);
+    A.filter.frequency.setTargetAtTime(1600 + S.thr * 14000, now, 0.08);   // opens up under load
+
+    // equal-power crossfade between the two loops around the live rpm; each loop follows rpm by pitch
+    var lo = 0;
+    while (lo < n - 1 && r >= A.layers[lo + 1].rpm) lo++;
+    for (var i = 0; i < n; i++) {
+      var L = A.layers[i], gv = 0;
+      if (r <= A.layers[0].rpm) gv = i === 0 ? 1 : 0;
+      else if (r >= A.layers[n - 1].rpm) gv = i === n - 1 ? 1 : 0;
+      else if (i === lo || i === lo + 1) {
+        var x = (r - A.layers[lo].rpm) / (A.layers[lo + 1].rpm - A.layers[lo].rpm);
+        gv = i === lo ? Math.cos(x * Math.PI / 2) : Math.sin(x * Math.PI / 2);
+      }
+      L.g.gain.setTargetAtTime(gv, now, 0.04);
+      L.src.playbackRate.setTargetAtTime(clamp(r / L.rpm * pitchMul, 0.5, MAX_PITCH), now, 0.04);
+    }
+  }
+
+  /* ============================================================
+     ENGINE / DRIVETRAIN SIMULATION
+     ============================================================ */
+  function torqueAt(rpm) {
+    for (var i = 1; i < TORQUE.length; i++) {
+      if (rpm <= TORQUE[i][0]) { var a = TORQUE[i - 1], b = TORQUE[i]; return a[1] + (b[1] - a[1]) * (rpm - a[0]) / (b[0] - a[0]); }
+    }
+    return TORQUE[TORQUE.length - 1][1];
+  }
+  var rpmAt = function (kmh, g) { return (kmh / 3.6) / (2 * Math.PI * WHEEL_R) * 60 * GEARS[g] * FINAL; };
+  var smooth = function (cur, tgt, k, dt) { return cur + (tgt - cur) * (1 - Math.exp(-k * dt)); };
+
+  function step(dt) {
+    S.clock += dt;
+    var want = ((ptr.size > 0 || keys.size > 0) && S.state === 'running' && S.inView) ? 1 : 0;
+    S.thr = smooth(S.thr, want, want > S.thr ? 9 : 11, dt);
+    if (S.thr < 0.002) S.thr = 0;
+    var thr = S.thr, tgt = 0, k = 4;
+    // overrun = revs falling with the throttle closed; used by the audio to drop pitch and level
+    var falling = S.state === 'running' && thr < 0.05 && S.rpm > IDLE + 60;
+    S.overrun = smooth(S.overrun || 0, falling ? 1 : 0, falling ? 7 : 4, dt);
+
+    if (S.state === 'cranking') {
+      var dur = A.startBuf ? Math.max(0.8, (AUD.startHandoff || A.startBuf.duration * 0.62)) : ENGINE_AUDIO.startSeconds;
+      var tc = S.t0 < 0 ? 0 : S.clock - S.t0;                    // t0 < 0 = still waiting for the audio files
+      tgt = S.t0 < 0 ? 0 : 210 + Math.sin(S.clock * 24) * 40; k = 6;
+      if (S.t0 >= 0 && tc > dur) { S.state = 'running'; S.rpm = Math.max(S.rpm, START_RPM); S.flare = S.clock; el.thr.disabled = false; startLoops(); }
+    } else if (S.state === 'running') {
+      var flare = S.flare && (S.clock - S.flare) < 0.45 ? 1 - (S.clock - S.flare) / 0.45 : 0;   // fire-up blip
+      flare = flare * FLARE_RPM + (S.flare && SETTLE_TAU ? (START_RPM - IDLE) * Math.exp(-(S.clock - S.flare) / SETTLE_TAU) : 0);
+      if (S.mode === 'rev') {
+        S.speed = Math.max(0, S.speed - 80 * dt); S.gear = 0; S.shiftT = 0;
+        tgt = IDLE + Math.sin(S.clock * 3.1) * 12 + flare;
+        if (thr > 0.02) tgt = IDLE + (REDLINE - 150 - IDLE) * Math.pow(thr, 0.92);
+        k = tgt > S.rpm ? 3.8 : 4.6;                              // revs drop back quickly when you let go
+        if (thr > 0.9 && S.rpm > LIMIT + 50) { tgt = LIMIT + 330 * Math.abs(Math.sin(S.clock * 31)); k = 22; }   // limiter bounce
+      } else {
+        driveStep(dt, thr);
+        var coupled = S.gear > 0 ? Math.max(IDLE, rpmAt(S.speed, S.gear)) : IDLE;
+        var launch = clamp(1 - S.speed / 22, 0, 1);
+        tgt = Math.max(coupled, IDLE + launch * thr * (3400 * RS - IDLE)) + Math.sin(S.clock * 3.1) * 8 * (1 - thr) + flare;
+        k = S.shiftT > 0 ? 12 : (S.gear === 0 ? 3.8 : 9);
+        if (S.rpm > REDLINE - 60 && thr > 0.9 && S.shiftT <= 0 && S.gear === TOP) { tgt = LIMIT + 330 * Math.abs(Math.sin(S.clock * 31)); k = 22; }
+      }
+    } else if (S.state === 'stopping') {
+      S.speed = Math.max(0, S.speed - 90 * dt); tgt = 0; k = 3.4;   // ~1 s run-down, lines up with the shut-off clip
+      if (S.rpm < 25) { S.rpm = 0; S.state = 'off'; finishStop(); return; }
+    }
+    S.rpm = Math.max(0, smooth(S.rpm, tgt, k, dt));
+    shiftDip = smooth(shiftDip, S.shiftT > 0 ? 0.6 : 1, 18, dt);
+  }
+
+  function driveStep(dt, thr) {
+    var v = S.speed / 3.6;
+    if (S.gear === 0) S.gear = 1;
+    if (S.shiftT > 0) S.shiftT -= dt;
+    if (S.shiftT <= 0) {
+      var up = (3000 + thr * 4000) * RS;                                 // earlier shifts at light throttle
+      if (thr > 0.08 && S.gear < TOP && rpmAt(S.speed, S.gear) > up) { S.gear++; S.shiftT = 0.3; }
+      else if (S.gear > 1 && rpmAt(S.speed, S.gear) < (thr < 0.03 ? 1000 : 1300 + thr * 700)) { S.gear--; S.shiftT = 0.22; }   // coasting: fewer rev-up blips on the way down
+      if (S.speed < 5 && thr === 0) S.gear = 1;
+    }
+    var drag = 0.5 * v * v + 206;                                 // aero + rolling resistance (N)
+    var a;
+    if (S.shiftT > 0 || thr < 0.03) {
+      a = -drag / MASS - (v > 0.3 ? (thr < 0.03 && S.shiftT <= 0 ? 3.2 : 1.25) : 0);   // lift-off: firm engine braking so revs fall briskly; torque cut during shifts
+    } else {
+      var F = torqueAt(S.rpm) * thr * GEARS[S.gear] * FINAL * 0.9 / WHEEL_R;
+      a = (F - drag) / MASS - 1.25 * (1 - thr) * (v > 0.3 ? 1 : 0);
+      a = Math.min(a, 10.2);                                      // rear-tyre traction limit
+    }
+    if (S.speed >= SPEED_LIMIT - 0.4) a = Math.min(a, 0);
+    v = Math.max(0, v + a * dt);
+    S.speed = Math.min(SPEED_LIMIT, v * 3.6);
+  }
+
+  /* ---------- lifecycle ---------- */
+  var loopId = 0, last = 0;
+  function frame(now) {
+    loopId = requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    step(dt);
+    render();
+    updateAudio(dt);
+  }
+  var shown = {};
+  function setText(node, key, val) { if (shown[key] !== val) { shown[key] = val; node.textContent = val; } }
+  function render() {
+    needle.setAttribute('transform', 'rotate(' + ang(clamp(S.rpm / 1000, 0, MAXK)).toFixed(2) + ' 120 120)');
+    setText(el.speed, 's', String(Math.round(S.speed)).padStart(3, '0'));
+    setText(el.rpm, 'r', String(Math.round(S.rpm / 10) * 10).padStart(4, '0'));
+    setText(el.gear, 'g', S.mode === 'rev' || S.gear === 0 ? 'N' : String(S.gear));
+    el.gear.classList.toggle('shift', S.shiftT > 0 && S.mode === 'drive');
+    el.thr.style.setProperty('--thr', S.thr.toFixed(3));
+    el.thr.classList.toggle('hot', S.thr > 0.5);
+    el.thr.setAttribute('aria-pressed', S.thr > 0.05 ? 'true' : 'false');
+  }
+
+  function setState(s) {
+    S.state = s; dock.dataset.state = s;
+  }
+
+  function startEngine() {
+    if (S.state !== 'off') return;
+    ensureContext();                                   // must happen inside the click so the browser allows sound
+    S.clock = 0; S.t0 = -1; S.rpm = 0; S.speed = 0; S.gear = 0; S.thr = 0; S.shiftT = 0; S.flare = 0;
+    setState('cranking'); el.thr.disabled = true;
+    if (!loopId) { last = performance.now(); loopId = requestAnimationFrame(frame); }
+
+    var go = function () {
+      if (S.state !== 'cranking' || S.t0 >= 0) return;
+      S.t0 = S.clock;
+      if (A.ctx && A.startBuf) oneShot(A.startBuf, ENGINE_AUDIO.volume);
+    };
+    (A.probing || Promise.resolve()).then(function () {
+      if (A.usable.length >= 2 && A.ctx) {
+        return Promise.race([loadAudio(), new Promise(function (r) { setTimeout(r, 12000); })]);
+      }
+    }).then(go, go);
+  }
+  function stopEngine() {
+    if (S.state === 'off' || S.state === 'stopping') return;
+    ptr.clear(); keys.clear();
+    el.thr.disabled = true;
+    if (A.ctx && A.stopBuf && !S.muted) oneShot(A.stopBuf, ENGINE_AUDIO.volume);
+    setState('stopping');
+  }
+  function finishStop() {
+    stopLoops(); setState('off');
+    cancelAnimationFrame(loopId); loopId = 0; render();
+    shiftDip = 1;
+  }
+
+  /* ---------- controls ---------- */
+  el.start.addEventListener('click', startEngine);
+  el.stop.addEventListener('click', stopEngine);
+  el.mute.addEventListener('click', function () {
+    S.muted = !S.muted;
+    el.mute.setAttribute('aria-pressed', S.muted ? 'true' : 'false');
+    el.mute.setAttribute('aria-label', S.muted ? 'Unmute engine sound' : 'Mute engine sound');
+    el.muteIcon.setAttribute('icon', S.muted ? 'lucide:volume-x' : 'lucide:volume-2');
+    chipFor();
+  });
+  modeBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      S.mode = b.dataset.mode;
+      modeBtns.forEach(function (o) { var on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      if (S.mode === 'drive') { S.gear = S.speed > 5 ? Math.max(1, Math.min(TOP, bestGear())) : 1; }
+      else { S.gear = 0; S.shiftT = 0; }
+    });
+  });
+  function bestGear() { var g = TOP; while (g > 1 && rpmAt(S.speed, g) < 1800) g--; return g; }
+
+  // throttle: mouse / touch / pen
+  el.thr.addEventListener('pointerdown', function (e) {
+    if (el.thr.disabled || S.state !== 'running') return;
+    e.preventDefault();
+    try { el.thr.setPointerCapture(e.pointerId); } catch (err) {}
+    ptr.add(e.pointerId);
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) {
+    el.thr.addEventListener(t, function (e) { ptr.delete(e.pointerId); });
+  });
+  el.thr.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // throttle: keyboard (Space / Arrow Up) – only while the engine is on and this section is on screen
+  function typing(t) { return t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable); }
+  window.addEventListener('keydown', function (e) {
+    if (e.code !== 'Space' && e.code !== 'ArrowUp') return;
+    if (S.state !== 'running' || !S.inView || typing(e.target)) return;
+    e.preventDefault();
+    if (!e.repeat) keys.add(e.code);
+  });
+  window.addEventListener('keyup', function (e) {
+    if (keys.delete(e.code)) e.preventDefault();
+  });
+  function releaseAll() { ptr.clear(); keys.clear(); }
+  window.addEventListener('blur', releaseAll);
+
+  // pause everything when the tab is hidden; fade out when the section is off-screen
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { releaseAll(); if (A.ctx && A.ctx.state === 'running') A.ctx.suspend(); }
+    else if (A.ctx && S.state !== 'off') A.ctx.resume();
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) { S.inView = es[0].isIntersecting; if (!S.inView) releaseAll(); }, { threshold: 0 }).observe(section);
+  }
+
+  render();
+  // only look for the audio files once the preloader has finished, so it never competes with the model download
+  var begin = function () { probe(); };
+  if (document.getElementById('preloader')) document.addEventListener('preloader:done', begin, { once: true });
+  else begin();
+  setTimeout(function () { if (A.status === 'checking') probe(); }, 45000);
+})();
+
+</script>
+<script>
+/* ============================================================
+   0–100 KM/H SPRINT (Compare section)
+   Every car with an engine model in cars.js launches at full
+   throttle. Each one runs the same drivetrain physics as the
+   Sound Lab, paced so it reaches 100 km/h at its published time,
+   and plays its own engine recordings (panned to its lane).
+   ============================================================ */
+(function () {
+  var box = document.getElementById('race');
+  var CA = window.CarAnatomy;
+  if (!box || !CA) return;
+  var cars = CA.cars.filter(function (c) { return c.engine && c.engine.gears && ((c.specs || {}).accel || {}).value > 0; }).slice(0, 3);
+  var lanes = box.querySelectorAll('.race-lane');
+  if (cars.length < 2 || lanes.length !== cars.length) return;
+
+  var $ = function (s, el) { return (el || box).querySelector(s); };
+  var goBtn = $('#raceGo'), sndBtn = $('#raceSound'), countEl = $('.race-count'), resultEl = $('.race-result');
+  var clamp = function (x, a, b) { return Math.min(b, Math.max(a, x)); };
+  var smooth = function (cur, tgt, k, dt) { return cur + (tgt - cur) * (1 - Math.exp(-k * dt)); };
+  var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var TARGET = 100 / 3.6;     // m/s
+
+  /* ---------- per-car drivetrain model (same figures and formulas as the Sound Lab) ---------- */
+  function Model(c) {
+    var E = c.engine;
+    this.car = c;
+    this.name = c.shortName || (c.make + ' ' + c.model);
+    this.spec = c.specs.accel.value;
+    this.IDLE = E.idleRpm || 800; this.RED = E.redlineRpm || 7000;
+    this.G = E.gears; this.TOP = E.gears.length - 1;
+    this.FIN = E.finalDrive || 3.5; this.WR = E.wheelRadius || 0.33; this.M = E.massKg || 1600;
+    this.T = E.torqueCurve || [[0, 0], [1000, 200], [this.RED, 300]];
+    this.LAUNCH = this.RED * 0.5;          // launch-control rpm while the clutch slips
+    this.SHIFT = this.RED - 200;           // full-throttle upshift point
+    this.pace = this.simTime() / this.spec; // sim seconds per real second, so 100 km/h lands on the published time
+  }
+  Model.prototype.torqueAt = function (rpm) {
+    var T = this.T;
+    for (var i = 1; i < T.length; i++) if (rpm <= T[i][0]) { var a = T[i - 1], b = T[i]; return a[1] + (b[1] - a[1]) * (rpm - a[0]) / (b[0] - a[0]); }
+    return T[T.length - 1][1];
+  };
+  Model.prototype.rpmAt = function (v, g) { return v / (2 * Math.PI * this.WR) * 60 * this.G[g] * this.FIN; };
+  Model.prototype.reset = function () { this.v = 0; this.g = 1; this.shiftT = 0; this.dist = 0; this.rpm = this.IDLE; this.thr = 0; this.done = false; };
+  // one physics step at full throttle; returns the engine speed the drivetrain asks for
+  Model.prototype.step = function (dt) {
+    if (this.shiftT > 0) this.shiftT -= dt;
+    var c = this.rpmAt(this.v, this.g);
+    if (this.shiftT <= 0 && c > this.SHIFT && this.g < this.TOP) { this.g++; this.shiftT = 0.15; c = this.rpmAt(this.v, this.g); }
+    var r = this.g === 1 ? Math.max(c, this.LAUNCH) : c;
+    var F = this.shiftT > 0 ? 0 : this.torqueAt(r) * this.G[this.g] * this.FIN * 0.9 / this.WR;
+    var a = Math.min((F - (0.5 * this.v * this.v + 206)) / this.M, 9.6);   // aero + rolling drag; rear-tyre traction limit
+    this.v = Math.max(0, this.v + a * dt);
+    this.dist += this.v * dt;
+    return r;
+  };
+  Model.prototype.simTime = function () {
+    this.reset(); var t = 0, dt = 1 / 240;
+    while (this.v < TARGET && t < 30) { this.step(dt); t += dt; }
+    this.reset();
+    return t;
+  };
+
+  var M = cars.map(function (c) { return new Model(c); });
+
+  /* ---------- lanes ---------- */
+  var L = M.map(function (m, i) {
+    var lane = lanes[i];
+    return {
+      lane: lane, track: $('.race-track', lane), wheels: lane.querySelectorAll('.car-wheel'),
+      time: $('.race-time', lane), kmh: $('.race-kmh', lane), gear: $('.race-gear', lane),
+      bar: $('.race-bar i', lane), rpmv: $('.race-rpmv', lane), car: $('.race-car', lane)
+    };
+  });
+  function sizeCars() {
+    L.forEach(function (l) {
+      var w = clamp(l.track.offsetWidth * 0.26, 96, 230);
+      l.track.style.setProperty('--carw', w.toFixed(0) + 'px');
+    });
+  }
+  sizeCars();
+  window.addEventListener('resize', sizeCars);
+
+  function draw(i) {
+    var m = M[i], l = L[i], kmh = m.v * 3.6;
+    l.track.style.setProperty('--p', (m.done ? 1 : clamp(kmh / 100, 0, 1)).toFixed(4));   // finished cars stay on the line while they coast
+    var deg = (m.dist / m.WR) * 57.3 % 360;
+    for (var w = 0; w < l.wheels.length; w++) l.wheels[w].style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
+    l.kmh.textContent = String(Math.min(999, Math.round(kmh))).padStart(3, '0');
+    l.gear.textContent = phase === 'idle' || phase === 'count' ? 'N' : String(m.g);
+    var f = clamp(m.rpm / m.RED, 0, 1);
+    l.bar.style.width = (f * 100).toFixed(1) + '%';
+    l.bar.classList.toggle('is-hot', m.rpm > m.RED - 900);
+    l.rpmv.textContent = Math.round(m.rpm / 10) * 10 + ' rpm';
+  }
+
+  /* ---------- audio: each car's loops through its own gain + stereo pan ---------- */
+  var ctx = null, out = null, soundOn = true, audioReady = null;
+  var buffers = {};   // car id -> [{rpm, buf}]
+  function ensureCtx() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    var comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.2;
+    out = ctx.createGain(); out.gain.value = soundOn ? 1 : 0;
+    out.connect(comp); comp.connect(ctx.destination);
+  }
+  function loadAll() {
+    if (audioReady) return audioReady;
+    audioReady = Promise.all(M.map(function (m) {
+      var A = m.car.engine.audio || {}, base = A.basePath || 'audio/';
+      var jobs = (A.loops || []).map(function (lp) {
+        return fetch(base + lp.file).then(function (r) {
+          if (!r.ok || /text\/html/i.test(r.headers.get('content-type') || '')) throw 0;
+          return r.arrayBuffer();
+        }).then(function (b) {
+          return new Promise(function (res, rej) { ctx.decodeAudioData(b, res, rej); });
+        }).then(function (buf) { return { rpm: lp.rpm, buf: buf }; }).catch(function () { return null; });
+      });
+      return Promise.all(jobs).then(function (r) {
+        buffers[m.car.id] = r.filter(Boolean).sort(function (a, b) { return a.rpm - b.rpm; });
+      });
+    }));
+    return audioReady;
+  }
+  function startVoices() {
+    M.forEach(function (m, i) {
+      stopVoice(m);
+      var bufs = buffers[m.car.id] || [];
+      if (!ctx || bufs.length < 2) return;
+      var A = m.car.engine.audio || {};
+      var g = ctx.createGain(); g.gain.value = 0;
+      var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2000; f.Q.value = 0.4;
+      var p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      f.connect(g);
+      if (p) { p.pan.value = M.length === 2 ? (i ? 0.45 : -0.45) : (i - 1) * 0.5; g.connect(p); p.connect(out); } else g.connect(out);
+      m.voice = {
+        g: g, f: f, p: p, vol: (A.volume != null ? A.volume : 0.9) * 0.62, maxPitch: A.maxPitch || 7,
+        layers: bufs.map(function (b) {
+          var s = ctx.createBufferSource(); s.buffer = b.buf; s.loop = true;
+          var lg = ctx.createGain(); lg.gain.value = 0;
+          s.connect(lg); lg.connect(f); s.start(0, Math.random() * Math.max(0.1, b.buf.duration - 0.2));
+          return { src: s, g: lg, rpm: b.rpm };
+        })
+      };
+    });
+  }
+  function stopVoice(m) {
+    var v = m.voice; if (!v) return;
+    v.layers.forEach(function (l) { try { l.src.stop(); } catch (e) {} l.src.disconnect(); l.g.disconnect(); });
+    v.f.disconnect(); v.g.disconnect(); if (v.p) v.p.disconnect();
+    m.voice = null;
+  }
+  function voice(m, level) {
+    var v = m.voice; if (!v || !ctx) return;
+    var now = ctx.currentTime, r = m.rpm, n = v.layers.length, lo = 0;
+    var dip = m.shiftT > 0 ? 0.6 : 1;
+    v.g.gain.setTargetAtTime(v.vol * level * (0.7 + 0.3 * m.thr) * dip, now, 0.04);
+    v.f.frequency.setTargetAtTime(1600 + m.thr * 14000, now, 0.06);
+    while (lo < n - 1 && r >= v.layers[lo + 1].rpm) lo++;
+    for (var i = 0; i < n; i++) {
+      var Ly = v.layers[i], gv = 0;
+      if (r <= v.layers[0].rpm) gv = i === 0 ? 1 : 0;
+      else if (r >= v.layers[n - 1].rpm) gv = i === n - 1 ? 1 : 0;
+      else if (i === lo || i === lo + 1) {
+        var x = (r - v.layers[lo].rpm) / (v.layers[lo + 1].rpm - v.layers[lo].rpm);
+        gv = i === lo ? Math.cos(x * Math.PI / 2) : Math.sin(x * Math.PI / 2);
+      }
+      Ly.g.gain.setTargetAtTime(gv, now, 0.03);
+      Ly.src.playbackRate.setTargetAtTime(clamp(r / Ly.rpm, 0.5, v.maxPitch), now, 0.03);
+    }
+  }
+
+  /* ---------- race flow: idle → loading → count (3-2-1, launch revs) → run → finish → idle ---------- */
+  var phase = 'idle', raf = 0, last = 0, clock = 0, phaseT = 0, level = 0, finishOrder = [];
+  function setBtn(label, disabled) {
+    goBtn.querySelector('span').textContent = label;
+    goBtn.disabled = !!disabled;
+  }
+  function count(t) { countEl.textContent = t; countEl.classList.toggle('is-on', !!t); }
+
+  function begin() {
+    if (phase !== 'idle' && phase !== 'done') return;
+    ensureCtx();
+    M.forEach(function (m) { m.reset(); });
+    L.forEach(function (l, i) { l.lane.classList.remove('is-run', 'is-done', 'is-win'); l.time.textContent = '0.00 s'; draw(i); });
+    finishOrder = [];
+    resultEl.textContent = 'Engines running…';
+    phase = 'loading'; setBtn('Loading…', true);
+    var go = function () {
+      startVoices();
+      phase = 'count'; phaseT = 0; level = 0;
+      setBtn('Racing…', true);
+    };
+    if (ctx) Promise.race([loadAll(), new Promise(function (r) { setTimeout(r, 10000); })]).then(go, go);
+    else go();
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+  }
+
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    var dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;   // physics is sub-stepped, so slow devices keep real time
+    clock += dt; phaseT += dt;
+
+    if (phase === 'count') {
+      // 3 … 2 … 1 … GO: idle for "3", then hold launch revs for "2" and "1"
+      var n = 3 - Math.floor(phaseT / 0.8);
+      count(n > 0 ? String(n) : 'GO');
+      level = smooth(level, 1, 6, dt);
+      M.forEach(function (m) {
+        var rev = phaseT > 0.8;
+        m.thr = smooth(m.thr, rev ? 0.55 : 0, 8, dt);
+        var tgt = rev ? m.LAUNCH + Math.sin(clock * 9 + m.RED) * 120 : m.IDLE + Math.sin(clock * 3.1) * 12;
+        m.rpm = smooth(m.rpm, tgt, rev ? 5 : 4, dt);
+      });
+      if (phaseT >= 2.4) { phase = 'run'; phaseT = 0; resultEl.textContent = 'Full throttle…'; L.forEach(function (l) { l.lane.classList.add('is-run'); }); }
+    } else if (phase === 'run') {
+      if (phaseT > 0.35) count('');
+      M.forEach(function (m, i) {
+        if (m.done) {
+          // past the line: lift off, coast, revs fall back
+          m.thr = smooth(m.thr, 0, 10, dt);
+          m.v = Math.max(0, m.v - 2.5 * dt);
+          m.dist += m.v * dt;
+          m.rpm = smooth(m.rpm, Math.max(m.IDLE, m.rpmAt(m.v, m.g) * 0.85), 5, dt);
+          return;
+        }
+        m.thr = 1;
+        var sdt = dt * m.pace, steps = Math.ceil(sdt / (1 / 240)), h = sdt / steps, want = m.rpm;
+        for (var s = 0; s < steps && !m.done; s++) {
+          want = m.step(h);
+          if (m.v >= TARGET) { m.v = TARGET; m.done = true; }
+        }
+        m.rpm = smooth(m.rpm, want, m.shiftT > 0 ? 30 : 22, dt);
+        L[i].time.textContent = (m.done ? m.spec.toFixed(1) : phaseT.toFixed(2)) + ' s';
+        if (m.done) { finishOrder.push(i); L[i].lane.classList.add('is-done'); }
+      });
+      if (M.every(function (m) { return m.done; })) { phase = 'done'; phaseT = 0; showResult(); }
+    } else if (phase === 'done') {
+      M.forEach(function (m) {
+        m.thr = smooth(m.thr, 0, 10, dt);
+        m.v = Math.max(0, m.v - 2.5 * dt); m.dist += m.v * dt;
+        m.rpm = smooth(m.rpm, Math.max(m.IDLE, m.rpmAt(m.v, m.g) * 0.85), 4, dt);
+      });
+      if (phaseT > 1.6) level = smooth(level, 0, 2.2, dt);
+      if (phaseT > 4) { M.forEach(stopVoice); cancelAnimationFrame(raf); raf = 0; setBtn('Race again'); return; }
+    }
+    M.forEach(function (m, i) { draw(i); voice(m, level); });
+  }
+
+  function showResult() {
+    var order = M.map(function (m, i) { return i; }).sort(function (a, b) { return M[a].spec - M[b].spec; });
+    var w = M[order[0]], r = M[order[1]], gap = r.spec - w.spec;
+    order.forEach(function (i, k) { if (k === 0 && gap > 0.001) L[i].lane.classList.add('is-win'); });
+    resultEl.innerHTML = gap > 0.001
+      ? '<strong>' + esc(w.name) + '</strong> wins by ' + gap.toFixed(1) + ' s: ' +
+        order.map(function (i) { return esc(M[i].name) + ' ' + M[i].spec.toFixed(1) + ' s'; }).join(' · ') +
+        '. Times are the published 0–100 km/h figures.'
+      : 'Dead heat: both cars are rated at ' + w.spec.toFixed(1) + ' s.';
+    setBtn('Finished', true);
+  }
+
+  goBtn.addEventListener('click', begin);
+  sndBtn.addEventListener('click', function () {
+    soundOn = !soundOn;
+    sndBtn.setAttribute('aria-pressed', String(soundOn));
+    sndBtn.querySelector('span').textContent = soundOn ? 'Sound on' : 'Sound off';
+    var ic = sndBtn.querySelector('iconify-icon'); if (ic) ic.setAttribute('icon', soundOn ? 'lucide:volume-2' : 'lucide:volume-x');
+    if (out && ctx) out.gain.setTargetAtTime(soundOn ? 1 : 0, ctx.currentTime, 0.05);
+  });
+  // quiet the race when its section scrolls out of view
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (e) {
+    if (out && ctx) out.gain.setTargetAtTime(e[0].isIntersecting && soundOn ? 1 : 0, ctx.currentTime, 0.1);
+  }, { threshold: 0 }).observe(box);
+  M.forEach(function (m, i) { m.reset(); draw(i); });
+})();
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // reads EXT_meshopt_compression (compressed .glb)
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ============================================================
+   ANATOMY — scroll-driven exploded view of the selected car.
+   Everything car-specific (model path, parts, chapters + cameras,
+   Inspect Mode nodes, notes, hotspots) comes from cars.js.
+   ============================================================ */
+const CAR = (window.CarAnatomy && window.CarAnatomy.selected) || null;
+const ANA = (CAR && CAR.anatomy) || null;
+const MODEL_URL = ANA && ANA.model;
+const INSP = (ANA && ANA.inspect) || {};
+const CANVAS_LABEL = 'Interactive exploded 3D view of the ' + (CAR ? CAR.trim : 'car');
+const SIDE_SHIFT = 0.19;     // how far the car slides away from the text (fraction of width)
+const SCROLL_PER_CHAPTER = 85; // vh of scrolling per chapter
+
+/* ---------- parts + chapters (see cars.js for the format) ---------- */
+const L = 'lateral';
+const PARTS = (ANA && ANA.parts) || {};
+const CH = (ANA && ANA.chapters && ANA.chapters.length) ? ANA.chapters
+  : [{ tag: '00 — WHOLE', title: CAR ? CAR.trim : '', body: '', rows: [], cam: { az: 38, el: 11, d: 14, t: [0, 0.9, 0] }, side: -1, parts: {}, ghost: {}, anchor: {} }];
+const N = CH.length;
+
+/* ---------- helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const sstep = (x) => x * x * (3 - 2 * x);
+const norm = (s) => String(s || '').toLowerCase().replace(/[\s_.\-]+/g, '');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const section = $('#anatomy');
+const stage = $('#anatomyStage');
+const canvas = $('#anatomyCanvas');
+const panelsEl = $('#anatomyPanels');
+const railEl = $('#anatomyRail');
+const hudPart = $('#hudPart');
+const loaderEl = $('#anatomyLoader');
+const loaderTxt = $('#anatomyLoaderTxt');
+const loaderBar = $('#anatomyLoaderBar');
+const loaderErr = $('#anatomyLoaderErr');
+const filePick = $('#anatomyFile');
+const fileBtn = $('#anatomyFileBtn');
+const lineSvg = $('#anatomyLines');
+const aLine = $('#aLine'), aDot = $('#aDot'), aRing = $('#aRing'), aGroup = $('#aGroup');
+
+
+section.style.height = (N * SCROLL_PER_CHAPTER + 100) + 'vh';
+
+/* ---------- build the text panels + rail ---------- */
+const panels = CH.map((c, i) => {
+  const el = document.createElement('article');
+  el.className = 'ch-panel';
+  el.dataset.side = c.side < 0 ? 'left' : 'right';
+  el.setAttribute('aria-hidden', 'true');
+  const rows = c.rows.map((r) =>
+    `<div class="flex items-end justify-between gap-4 border-b border-dashed border-[#333] pb-2">
+       <span class="text-[#555]">${r[0]}</span>
+       <span class="text-right ${r[2] || ''}" ${r[1] === null ? `data-parts="${i}"` : ''}>${r[1] === null ? '—' : r[1]}</span>
+     </div>`).join('');
+  const cta = c.cta
+    ? `<a href="#garage" class="group mt-6 inline-flex items-center gap-4 text-xs tracking-widest uppercase hover:text-[#CCFF00] transition-colors">[ Explore garage ]
+         <span class="w-10 h-10 border border-[#E0E0E0] group-hover:border-[#CCFF00] group-hover:bg-[#CCFF00] group-hover:text-black flex items-center justify-center transition-all duration-300">
+           <iconify-icon icon="lucide:arrow-down" width="20" stroke-width="1.5"></iconify-icon></span></a>` : '';
+  el.innerHTML =
+    `<span class="absolute -top-3 left-4 bg-[#CCFF00] text-black text-[10px] font-bold px-2 py-1 uppercase tracking-widest">// PART_${String(i).padStart(2, '0')}</span>
+     <div class="text-[#CCFF00] text-[10px] md:text-xs tracking-widest mb-3 border-l-2 border-[#CCFF00] pl-3">${c.tag}</div>
+     <h3 class="font-display font-extrabold uppercase leading-[0.92] tracking-tight text-3xl md:text-4xl lg:text-5xl mb-4">${c.title}</h3>
+     <p class="text-[13px] md:text-sm leading-relaxed text-[#888] font-light">${c.body}</p>
+     <div class="hidden md:block space-y-3 text-xs mt-6">${rows}</div>${cta}`;
+  panelsEl.appendChild(el);
+  return el;
+});
+
+const ticks = CH.map((c, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'rail-tick';
+  b.setAttribute('aria-label', c.tag);
+  b.innerHTML = `<span>${String(i).padStart(2, '0')}</span><i></i>`;
+  b.addEventListener('click', () => {
+    const range = section.offsetHeight - stage.offsetHeight;
+    const top = section.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top + ((i + 0.5) / N) * range, behavior: 'smooth' });
+  });
+  railEl.appendChild(b);
+  return b;
+});
+
+/* ---------- three.js ---------- */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+} catch (e) {
+  showError('WebGL is not available in this browser.');
+}
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x080808, 15, 40);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 120);
+const floorObjs = [];      // grid, ring, glow (hidden when Inspect Mode looks from below)
+let keyL = null, rimL = null, fillL = null;   // scene lights (Night mode dims them)
+
+let W = 1, H = 1;
+if (renderer) {
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.85;
+
+  keyL = new THREE.DirectionalLight(0xffffff, 2.0); keyL.position.set(5, 9, 7); scene.add(keyL);
+  rimL = new THREE.DirectionalLight(0xccff00, 2.6); rimL.position.set(-7, 3.5, -6); scene.add(rimL);
+  fillL = new THREE.DirectionalLight(0xffffff, 0.6); fillL.position.set(-6, 4, 6); scene.add(fillL);
+
+  // floor: faint grid + lime ring + soft lime glow (matches the page's grid + #CCFF00)
+  const grid = new THREE.GridHelper(80, 80, 0x1f1f1f, 0x151515);
+  grid.position.y = -0.002; grid.material.transparent = true; grid.material.opacity = 0.9; scene.add(grid); floorObjs.push(grid);
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(5.0, 5.025, 160),
+    new THREE.MeshBasicMaterial({ color: 0xccff00, transparent: true, opacity: 0.32, side: THREE.DoubleSide, fog: false })
+  );
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.004; scene.add(ring); floorObjs.push(ring);
+
+  const gc = document.createElement('canvas'); gc.width = gc.height = 256;
+  const g2 = gc.getContext('2d');
+  const grad = g2.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grad.addColorStop(0, 'rgba(204,255,0,0.20)'); grad.addColorStop(0.5, 'rgba(204,255,0,0.05)'); grad.addColorStop(1, 'rgba(204,255,0,0)');
+  g2.fillStyle = grad; g2.fillRect(0, 0, 256, 256);
+  const glowTex = new THREE.CanvasTexture(gc); glowTex.colorSpace = THREE.SRGBColorSpace;
+  const glow = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 18),
+    new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+  );
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.002; scene.add(glow); floorObjs.push(glow);
+}
+
+function resize() {
+  W = Math.max(1, stage.clientWidth);
+  H = Math.max(1, stage.clientHeight);
+  if (renderer) renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+/* ---------- model ---------- */
+const partList = [];     // runtime parts
+const partById = {};
+const anchors = [];      // per chapter: [Object3D]
+let loaded = false;
+let introT = 0;
+const INTRO_LEN = 3.0;
+
+function findRoot(sceneObj) {
+  let found = null;
+  sceneObj.traverse((o) => { if (!found && o.name === 'RootNode') found = o; });
+  if (found) return found;
+  let n = sceneObj;
+  while (n.children.length === 1) n = n.children[0];
+  return n;
+}
+
+function meshCount(o) { let n = 0; o.traverse((m) => { if (m.isMesh) n++; }); return n; }
+
+function onModel(gltf) {
+  const model = gltf.scene;
+  scene.add(model);
+  scene.updateMatrixWorld(true);
+  // optional (cars.js anatomy.fit): scale the model to a target length, centre it and stand it on the floor,
+  // so models exported in other units share the same cameras, floor and hotspot scale
+  if (ANA && ANA.fit) {
+    const sz = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    if (ANA.fit.length && sz.z > 0) model.scale.multiplyScalar(ANA.fit.length / sz.z);
+    model.updateMatrixWorld(true);
+    const b1 = new THREE.Box3().setFromObject(model), c1 = b1.getCenter(new THREE.Vector3());
+    model.position.x -= c1.x; model.position.z -= c1.z; model.position.y -= b1.min.y;
+    scene.updateMatrixWorld(true);
+  }
+  // optional (cars.js anatomy.materials): adjust named materials before anything else copies them,
+  // e.g. turn glass that was exported as opaque mirror-chrome into see-through tinted glass
+  if (ANA && ANA.materials && ANA.materials.length) {
+    const fixes = new Map(ANA.materials.map((f) => [f.name, f]));
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+        const f = m && fixes.get(m.name);
+        if (!f || m.userData.caFixed) return;
+        m.userData.caFixed = true;
+        if (f.hide) { m.visible = false; return; }
+        if (f.color) m.color.set(f.color);
+        if (f.metalness != null) m.metalness = f.metalness;
+        if (f.roughness != null) m.roughness = f.roughness;
+        if (f.envMapIntensity != null) m.envMapIntensity = f.envMapIntensity;
+        if (f.opacity != null && f.opacity < 1) {
+          // see-through and not writing depth: overlapping glass layers blend instead of fighting (flickering) for the same pixels
+          m.transparent = true; m.opacity = f.opacity; m.depthWrite = false;
+        }
+        m.needsUpdate = true;
+      });
+    });
+  }
+
+  const root = findRoot(model);
+  const carBox = new THREE.Box3().setFromObject(root);
+  const carC = carBox.getCenter(new THREE.Vector3());
+
+  // chapter amounts per part
+  const amts = {}, ghosts = {};
+  for (const id of Object.keys(PARTS)) {
+    amts[id] = new Float32Array(N);
+    ghosts[id] = new Float32Array(N);
+  }
+  CH.forEach((c, k) => {
+    for (const id in c.parts) if (amts[id]) amts[id][k] = c.parts[id];
+    for (const id in c.ghost) if (ghosts[id]) ghosts[id][k] = c.ghost[id];
+  });
+
+  // sort top-level nodes into parts
+  const tmpBox = new THREE.Box3();
+  for (const id of Object.keys(PARTS)) {
+    const def = PARTS[id];
+    const part = {
+      id, def, nodes: [], mats: [], lastG: -1,
+      amt: amts[id], ghostArr: ghosts[id],
+      hasMove: !def.still && amts[id].some((v) => v !== 0),
+      hasGhost: !!def.ghost && ghosts[id].some((v) => v !== 0),
+    };
+    for (const child of root.children) {
+      if (!def.re.test(norm(child.name))) continue;
+      tmpBox.setFromObject(child);
+      const center = tmpBox.getCenter(new THREE.Vector3());
+      const base = child.getWorldPosition(new THREE.Vector3());
+      const inv = child.parent.matrixWorld.clone().invert();
+
+      let dir;
+      if (def.dir === L) dir = new THREE.Vector3(center.x >= 0 ? 1 : -1, id === 'doors' ? 0.08 : 0, 0);
+      else dir = new THREE.Vector3(def.dir[0], def.dir[1], def.dir[2]);
+
+      const rad = center.clone().sub(carC); rad.y *= 0.6;
+      if (rad.length() < 0.4) rad.set(0, 1, 0);
+      rad.normalize();
+
+      part.nodes.push({ obj: child, base, inv, dir, rad, center, delay: Math.random() * 0.9 });
+
+      if (part.hasGhost) {
+        child.traverse((o) => {
+          if (!o.isMesh) return;
+          const list = Array.isArray(o.material) ? o.material : [o.material];
+          const cl = list.map((m) => {
+            const c2 = m.clone();
+            c2.userData.o0 = c2.opacity; c2.userData.t0 = c2.transparent; c2.userData.dw0 = c2.depthWrite;
+            part.mats.push(c2);
+            return c2;
+          });
+          o.material = Array.isArray(o.material) ? cl : cl[0];
+        });
+      }
+    }
+    if (part.nodes.length) { partList.push(part); partById[id] = part; }
+  }
+
+  initLamps(model, carBox);
+
+  // anchors (callout targets)
+  CH.forEach((c, k) => {
+    const a = c.anchor && partById[c.anchor.part];
+    let list = a ? a.nodes : [];
+    if (a && c.anchor.pick) {
+      const flags = c.anchor.pick.split(' ');
+      const f = a.nodes.filter((n) => flags.every((fl) => {
+        const v = fl[0] === 'x' ? n.center.x : fl[0] === 'z' ? n.center.z : n.center.y;
+        return fl[1] === '+' ? v > 0 : v < 0;
+      }));
+      if (f.length) list = f;
+    }
+    anchors[k] = list.map((n) => n.obj);
+  });
+
+  // dynamic "PARTS" rows
+  CH.forEach((c, k) => {
+    const el = panels[k].querySelector('[data-parts]');
+    if (!el) return;
+    let n = 0;
+    for (const id in c.parts) if (partById[id]) partById[id].nodes.forEach((nd) => { n += meshCount(nd.obj); });
+    el.textContent = n ? `${n} MESHES MOVED` : '—';
+  });
+
+  loaded = true;
+  sCur = sTgt;
+  loaderEl.classList.add('is-done');
+  canvas.classList.add('is-ready');
+
+  // warm up shaders + textures as soon as the model arrives so scrolling later never hitches
+  const finish = () => window.dispatchEvent(new CustomEvent('anatomy:done'));
+  try {
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+        ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap']
+          .forEach((k) => { if (m[k] && m[k].isTexture) renderer.initTexture(m[k]); });
+      });
+    });
+    renderer.compileAsync(scene, camera).then(finish, finish);
+  } catch (err) { finish(); }
+
+  initInspect(gltf, model, root, carBox);
+}
+
+/* ---------- loading (with a manual fallback for file://) ---------- */
+function showError(msg) {
+  window.dispatchEvent(new CustomEvent('anatomy:done'));
+  loaderTxt.textContent = 'MODEL_NOT_LOADED';
+  loaderBar.parentElement.style.display = 'none';
+  loaderErr.style.display = 'block';
+  loaderErr.querySelector('[data-msg]').textContent = msg;
+}
+
+function loadModel(url, revoke) {
+  if (!renderer) return;
+  loaderErr.style.display = 'none';
+  loaderBar.parentElement.style.display = '';
+  loaderTxt.textContent = 'LOADING_MODEL 00%';
+  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(
+    url,
+    (g) => { if (revoke) URL.revokeObjectURL(url); onModel(g); },
+    (e) => {
+      if (e.lengthComputable && e.total) {
+        const p = Math.round((e.loaded / e.total) * 100);
+        window.dispatchEvent(new CustomEvent('anatomy:progress', { detail: p / 100 }));
+        loaderTxt.textContent = `LOADING_MODEL ${String(p).padStart(2, '0')}%`;
+        loaderBar.style.transform = `scaleX(${p / 100})`;
+      } else {
+        loaderTxt.textContent = `LOADING_MODEL ${(e.loaded / 1048576).toFixed(1)} MB`;
+      }
+    },
+    () => showError('Could not load ' + MODEL_URL + '. Keep the .glb next to this file and open the page through a local server (for example: npx serve). Or pick the file manually.')
+  );
+}
+if (MODEL_URL) loadModel(MODEL_URL, false);
+canvas.setAttribute('aria-label', CANVAS_LABEL);
+fileBtn.addEventListener('click', () => filePick.click());
+filePick.addEventListener('change', () => {
+  const f = filePick.files && filePick.files[0];
+  if (f) loadModel(URL.createObjectURL(f), true);
+});
+
+/* ---------- animation state ---------- */
+let sTgt = 0, sCur = 0;
+const pointer = { x: 0, y: 0, cx: 0, cy: 0 };
+window.addEventListener('pointermove', (e) => {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+}, { passive: true });
+
+const wArr = new Float32Array(N);
+function weights(s) {
+  let sum = 0;
+  for (let k = 0; k < N; k++) {
+    const d = Math.abs(s - (k + 0.5));
+    wArr[k] = 1 - sstep(clamp((d - 0.28) / 0.44, 0, 1));
+    sum += wArr[k];
+  }
+  for (let k = 0; k < N; k++) wArr[k] /= sum;
+}
+
+const tmpV = new THREE.Vector3();
+const tmpBox2 = new THREE.Box3();
+const tmpC = new THREE.Vector3();
+
+function updateParts() {
+  const introDone = introT >= INTRO_LEN;
+  for (const p of partList) {
+    if (p.hasMove || !introDone) {
+      let a = 0;
+      for (let k = 0; k < N; k++) a += wArr[k] * p.amt[k];
+      for (const n of p.nodes) {
+        tmpV.copy(n.base);
+        if (!p.def.still) {
+          if (a) tmpV.addScaledVector(n.dir, a);
+          if (!introDone) {
+            const t = clamp((introT - n.delay) / 2.0, 0, 1);
+            const e = 1 - Math.pow(1 - t, 4);
+            const r = (1 - e) * 3.4;
+            if (r > 1e-4) tmpV.addScaledVector(n.rad, r);
+          }
+        }
+        tmpV.applyMatrix4(n.inv);
+        n.obj.position.copy(tmpV);
+      }
+    }
+    if (p.hasGhost) {
+      let g = 0;
+      for (let k = 0; k < N; k++) g += wArr[k] * p.ghostArr[k];
+      if (Math.abs(g - p.lastG) > 0.0008) {
+        p.lastG = g;
+        for (const m of p.mats) {
+          m.opacity = m.userData.o0 * (1 - 0.9 * g);
+          m.transparent = g > 0.003 || m.userData.t0;
+          m.depthWrite = g > 0.02 ? false : m.userData.dw0;
+        }
+      }
+    }
+  }
+}
+
+function anchorScreen(k, out) {
+  const list = anchors[k];
+  if (!list || !list.length) return false;
+  tmpBox2.makeEmpty();
+  for (const o of list) tmpBox2.expandByObject(o);
+  tmpBox2.getCenter(tmpC).project(camera);
+  out.x = (tmpC.x * 0.5 + 0.5) * W;
+  out.y = (-tmpC.y * 0.5 + 0.5) * H;
+  return true;
+}
+
+let lastNear = -1;
+const pt = { x: 0, y: 0 };
+
+function frame(now) {
+  if (!running) return;
+  raf = requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (NIGHT.tw.on) applyNight(twStep(NIGHT.tw, now));
+
+  // Inspect Mode owns the camera and the parts while it is open
+  if (ins.active) { inspectFrame(dt, now); return; }
+
+  // scroll progress -> chapter coordinate s in [0, N]
+  const rect = section.getBoundingClientRect();
+  const range = Math.max(1, rect.height - stage.clientHeight);
+  sTgt = clamp(-rect.top / range, 0, 1) * N;
+  sCur += (sTgt - sCur) * (1 - Math.exp(-dt * (reduceMotion ? 30 : 3.6)));
+
+  pointer.cx += (pointer.x - pointer.cx) * (1 - Math.exp(-dt * 3));
+  pointer.cy += (pointer.y - pointer.cy) * (1 - Math.exp(-dt * 3));
+
+  weights(sCur);
+
+  // text panels
+  for (let i = 0; i < N; i++) {
+    const o = sstep(clamp((wArr[i] - 0.28) / 0.62, 0, 1));
+    const ty = clamp(-(sCur - (i + 0.5)) * 110, -70, 70);
+    const el = panels[i];
+    el.style.opacity = o.toFixed(3);
+    el.style.setProperty('--ty', ty.toFixed(1) + 'px');
+    el.style.filter = o > 0.995 ? 'none' : `blur(${((1 - o) * 5).toFixed(2)}px)`;
+    el.style.pointerEvents = o > 0.6 ? 'auto' : 'none';
+    el.setAttribute('aria-hidden', o > 0.5 ? 'false' : 'true');
+  }
+
+  // rail + hud
+  const near = clamp(Math.floor(sCur), 0, N - 1);
+  if (near !== lastNear) {
+    lastNear = near;
+    ticks.forEach((t, i) => t.classList.toggle('on', i === near));
+    hudPart.textContent = `${String(near).padStart(2, '0')} / ${String(N - 1).padStart(2, '0')} — ${CH[near].tag.split('— ')[1]}`;
+  }
+
+  if (!loaded) return;
+
+  if (introT < INTRO_LEN) introT = reduceMotion ? INTRO_LEN : introT + dt;
+  updateParts();
+
+  // camera: blend every chapter's camera by its weight
+  let az = 0, el = 0, d = 0, tx = 0, ty = 0, tz = 0, side = 0;
+  for (let k = 0; k < N; k++) {
+    const w = wArr[k]; if (w < 1e-4) continue;
+    const c = CH[k];
+    az += w * c.cam.az; el += w * c.cam.el; d += w * c.cam.d;
+    tx += w * c.cam.t[0]; ty += w * c.cam.t[1]; tz += w * c.cam.t[2];
+    side += w * c.side;
+  }
+  storyPose.az = az; storyPose.el = el; storyPose.d = d; storyPose.t[0] = tx; storyPose.t[1] = ty; storyPose.t[2] = tz; storyPose.side = side;
+  const time = now / 1000;
+  const aspect = W / H;
+  const af = aspect < 1 ? 1 + (1 - aspect) * 1.1 : 1;
+  const intro = reduceMotion ? 1 : 1 - Math.pow(1 - clamp(introT / INTRO_LEN, 0, 1), 3);
+  const azR = THREE.MathUtils.degToRad(az + Math.sin(time * 0.25) * 1.2 + pointer.cx * 3 + (1 - intro) * 25);
+  const elR = THREE.MathUtils.degToRad(el - pointer.cy * 1.5);
+  const dist = d * af * (1 + (1 - intro) * 0.25);
+  camera.position.set(
+    tx + dist * Math.sin(azR) * Math.cos(elR),
+    ty + dist * Math.sin(elR),
+    tz + dist * Math.cos(azR) * Math.cos(elR)
+  );
+  camera.lookAt(tx, ty, tz);
+
+  const mobile = W < 768;
+  camera.setViewOffset(W, H, mobile ? 0 : side * SIDE_SHIFT * W, mobile ? H * 0.17 : 0, W, H);
+  camera.updateMatrixWorld();
+
+  renderer.render(scene, camera);
+
+  // callout: a dot on the moving part + a line to the text panel
+  if (mobile) { aGroup.style.opacity = 0; return; }
+  const sr = stage.getBoundingClientRect();
+  let x1 = 0, y1 = 0, x2 = 0, y2 = 0, wmax = 0, ok = false;
+  for (let k = 0; k < N; k++) {
+    const w = wArr[k]; if (w < 0.01) continue;
+    if (!anchorScreen(k, pt)) continue;
+    const pr = panels[k].getBoundingClientRect();
+    const ex = (CH[k].side < 0 ? pr.right + 10 : pr.left - 10) - sr.left;
+    const ey = pr.top - sr.top + 22;
+    x1 += w * pt.x; y1 += w * pt.y; x2 += w * ex; y2 += w * ey; wmax = Math.max(wmax, w); ok = true;
+  }
+  if (ok) {
+    const wsum = wArr.reduce((a, b) => a + b, 0) || 1; // = 1
+    aLine.setAttribute('x1', x1 / wsum); aLine.setAttribute('y1', y1 / wsum);
+    aLine.setAttribute('x2', x2 / wsum); aLine.setAttribute('y2', y2 / wsum);
+    for (const c of [aDot, aRing]) { c.setAttribute('cx', x1 / wsum); c.setAttribute('cy', y1 / wsum); }
+    aGroup.style.opacity = clamp((wmax - 0.6) / 0.4, 0, 1) * (introT >= INTRO_LEN ? 1 : 0);
+  } else aGroup.style.opacity = 0;
+}
+
+/* ============================================================
+   INSPECT MODE — explore the car freely with its own camera rig.
+   While it is open the scroll story is paused: the stage is pinned
+   full-screen, page scroll is locked and frame() hands every frame
+   to inspectFrame(). Leaving flies back to the story camera.
+   Node names used (from the GLB): tire07/tire06/Rim (front-left wheel),
+   "brake disc" + "Brake" (disc + caliper, stay put), Driver_Door
+   (+ its track in the "explode" clip), Material_692 (body paint),
+   "exhaust muffler" + "exhausts" (quad tips), steeringwheel, body.
+   ============================================================ */
+const storyPose = { az: 38, el: 11, d: 14, t: [0, 0.9, 0], side: -1 };
+const ins = { active: false, ready: false, exiting: false, view: 'home', seq: 0, inCabin: false, savedY: 0, card: null };
+const insEls = {
+  enter: $('#inspectEnter'), ui: $('#inspectUI'), reset: $('#inspectReset'), exit: $('#inspectExit'),
+  card: $('#inspectCard'), hs: $('#inspectHotspots'), live: $('#inspectLive'), viewName: $('#inspectViewName'),
+  hint: $('#inspectHint'), bar: [...document.querySelectorAll('#inspectUI [data-view]')],
+};
+const easeIO = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
+const announce = (t) => { insEls.live.textContent = ''; setTimeout(() => { insEls.live.textContent = t; }, 30); };
+
+/* --- simple scalar tweens (wheel slide, door clip time, paint blend, exhaust glow) --- */
+function mkTw(v) { return { v, from: v, to: v, t0: 0, dur: 1, on: false }; }
+function twTo(tw, to, sec) { tw.from = tw.v; tw.to = to; tw.t0 = performance.now(); tw.dur = reduceMotion ? 1 : Math.max(1, sec * 1000); tw.on = true; }
+function twStep(tw, now) {
+  if (!tw.on) return tw.v;
+  const k = clamp((now - tw.t0) / tw.dur, 0, 1);
+  tw.v = tw.from + (tw.to - tw.from) * easeIO(k);
+  if (k >= 1) tw.on = false;
+  return tw.v;
+}
+
+/* --- camera rig: orbit around a target; a tiny radius doubles as a first-person "look around" --- */
+const rig = { t: new THREE.Vector3(0, 0.9, 0), az: 38, el: 12, d: 13.5, fov: 30, tw: null,
+  lim: { elMin: -2, elMax: 68, dMin: 4, dMax: 22, look: false } };
+const shift = { x: 0, y: 0 };
+function flyTo(p, sec) {
+  if (rig.tw) rig.tw.done(false);
+  const from = { t: rig.t.clone(), az: rig.az, el: rig.el, d: rig.d, fov: rig.fov };
+  let az = p.az; while (az - from.az > 180) az -= 360; while (az - from.az < -180) az += 360;
+  return new Promise((res) => {
+    rig.tw = { from, to: { t: new THREE.Vector3().fromArray(p.t), az, el: p.el, d: p.d, fov: p.fov ?? from.fov },
+      t0: performance.now(), dur: reduceMotion ? 1 : sec * 1000, done: (ok) => { rig.tw = null; res(ok); } };
+  });
+}
+function setLimits(l) { rig.lim = l; clampRig(); }
+function clampRig() {
+  const l = rig.lim;
+  rig.el = clamp(rig.el, l.elMin, l.elMax);
+  if (l.look) rig.fov = clamp(rig.fov, l.fovMin, l.fovMax); else rig.d = clamp(rig.d, l.dMin, l.dMax);
+  if (l.azMin !== undefined) rig.az = clamp(rig.az, l.azMin, l.azMax);
+}
+function rigApply(now, dt) {
+  const tw = rig.tw;
+  if (tw) {
+    const k = clamp((now - tw.t0) / tw.dur, 0, 1), e = easeIO(k);
+    rig.t.lerpVectors(tw.from.t, tw.to.t, e);
+    rig.az = tw.from.az + (tw.to.az - tw.from.az) * e;
+    rig.el = tw.from.el + (tw.to.el - tw.from.el) * e;
+    rig.d = Math.exp(Math.log(tw.from.d) + (Math.log(tw.to.d) - Math.log(tw.from.d)) * e);
+    rig.fov = tw.from.fov + (tw.to.fov - tw.from.fov) * e;
+    if (k >= 1) tw.done(true);
+  }
+  const aspect = W / H;
+  const af = aspect < 1 ? 1 + (1 - aspect) * 1.7 * clamp((rig.d - 1.5) / 2, 0, 1) : 1;   // portrait screens: step back so the whole car fits
+  const dd = rig.d * af, azR = THREE.MathUtils.degToRad(rig.az), elR = THREE.MathUtils.degToRad(rig.el);
+  camera.position.set(rig.t.x + dd * Math.sin(azR) * Math.cos(elR), rig.t.y + dd * Math.sin(elR), rig.t.z + dd * Math.cos(azR) * Math.cos(elR));
+  camera.lookAt(rig.t);
+  const near = clamp(dd * 0.02, 0.01, 0.1);
+  // inside the cabin a tall phone screen needs a wider lens to show the dash, not just the wheel
+  const fov = aspect < 1 ? Math.min(88, rig.fov * (1 + (1 - aspect) * 0.75 * clamp((1.2 - rig.d) / 0.8, 0, 1))) : rig.fov;
+  if (camera.fov !== fov || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
+
+  // slide the picture away from the info card (left card on desktop, bottom sheet on phones)
+  const mobile = W < 768;
+  let sx = 0, sy = 0;
+  if (ins.exiting) { sx = mobile ? 0 : storyPose.side * SIDE_SHIFT * W; sy = mobile ? H * 0.17 : 0; }
+  else if (ins.card) { if (mobile) sy = ins.card === 'cockpit' ? 0 : H * 0.25; else sx = -W * 0.15; }
+  shift.x += (sx - shift.x) * (1 - Math.exp(-dt * 5));
+  shift.y += (sy - shift.y) * (1 - Math.exp(-dt * 5));
+  camera.setViewOffset(W, H, shift.x, shift.y, W, H);
+  camera.updateMatrixWorld();
+}
+
+/* --- input: drag / pinch / wheel / keys, only while inspecting and not mid-transition --- */
+const ptrs = new Map();
+let pinch0 = 0;
+function orbitBy(daz, del) { if (rig.tw) return; const s = rig.lim.look ? -0.55 : 1; rig.az -= daz * s; rig.el += del * (rig.lim.look ? -0.55 : 1); clampRig(); }
+function zoomBy(f) { if (rig.tw) return; if (rig.lim.look) rig.fov *= f; else rig.d *= f; clampRig(); }
+canvas.addEventListener('pointerdown', (e) => {
+  if (!ins.active) return;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); }
+  canvas.classList.add('is-dragging');
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!ins.active || !ptrs.has(e.pointerId)) return;
+  const p = ptrs.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (ptrs.size === 1) orbitBy(dx * 0.32, dy * 0.25);
+  else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], dist = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinch0 > 0 && dist > 0) zoomBy(pinch0 / dist);
+    pinch0 = dist;
+  }
+});
+const ptrEnd = (e) => { ptrs.delete(e.pointerId); pinch0 = 0; if (!ptrs.size) canvas.classList.remove('is-dragging'); };
+canvas.addEventListener('pointerup', ptrEnd);
+canvas.addEventListener('pointercancel', ptrEnd);
+canvas.addEventListener('wheel', (e) => { if (!ins.active) return; e.preventDefault(); zoomBy(Math.exp(clamp(e.deltaY, -120, 120) * 0.0012)); }, { passive: false });
+canvas.addEventListener('keydown', (e) => {
+  if (!ins.active) return;
+  const k = e.key;
+  if (k === 'ArrowLeft') orbitBy(-6, 0); else if (k === 'ArrowRight') orbitBy(6, 0);
+  else if (k === 'ArrowUp') orbitBy(0, -5); else if (k === 'ArrowDown') orbitBy(0, 5);
+  else if (k === '+' || k === '=') zoomBy(0.88); else if (k === '-' || k === '_') zoomBy(1 / 0.88);
+  else return;
+  e.preventDefault();
+});
+window.addEventListener('keydown', (e) => {
+  if (!ins.active) return;
+  if (e.key === 'Escape') { e.preventDefault(); exitInspect(); return; }
+  if ((e.key === 'n' || e.key === 'N') && !e.metaKey && !e.ctrlKey && !e.altKey && NIGHT.lamps.length) { e.preventDefault(); $('#inspectNight').click(); return; }
+  if (e.key === 'Tab') {                                   // keep focus inside Inspect Mode
+    const f = [canvas, ...insEls.ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null && !b.closest('.is-off') && !b.disabled);
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    const next = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i === -1 || i === f.length - 1 ? 0 : i + 1);
+    e.preventDefault(); f[next].focus();
+  }
+});
+
+/* ---------- Night mode: dim the scene, switch the lamps on (lamps listed in cars.js anatomy.lights) ---------- */
+const NIGHT = { on: false, tw: mkTw(0), lamps: [], pools: [] };
+const DAY_SET   = { env: 0.85, key: 2.0, fill: 0.6, rim: 2.6 };
+const NIGHT_SET = { env: 0.1,  key: 0.35, fill: 0.18, rim: 0.6 };
+const C_DAY = new THREE.Color(0xffffff), C_MOON = new THREE.Color(0x8fa6ff);
+const LAMP = { head: { color: new THREE.Color(0xf2f6ff), intensity: 2.6 }, tail: { color: new THREE.Color(0xff1608), intensity: 3.4 } };
+
+function poolTexture(rgb) {          // soft oval of light on the floor
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, `rgba(${rgb},0.55)`); gr.addColorStop(0.45, `rgba(${rgb},0.18)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function initLamps(model, carBox) {
+  const L = ANA && ANA.lights;
+  if (!L || !renderer) return;
+  // materials the exploded view already copied per mesh (for fading) can be changed in place; anything else is shared, so copy it
+  const own = new Set(); for (const p of partList) for (const m of p.mats) own.add(m);
+  const pathOf = (o) => { const a = []; for (let n = o; n && n !== model; n = n.parent) a.push(norm(n.name)); return a.join(' '); };
+  const seen = new Set();
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    const path = pathOf(o);
+    const list = Array.isArray(o.material) ? o.material.slice() : [o.material];
+    let changed = false;
+    list.forEach((m, i) => {
+      if (!m || !m.emissive) return;
+      let hit = null, kind = null;
+      for (const k of ['head', 'tail']) for (const r of (L[k] || [])) {
+        if ((!r.node || r.node.test(path)) && (!r.material || r.material.test(m.name))) { hit = r; kind = k; }
+      }
+      if (!hit) return;
+      let mm = m;
+      if (!own.has(m)) { mm = m.clone(); list[i] = mm; changed = true; }
+      if (seen.has(mm)) return; seen.add(mm);
+      NIGHT.lamps.push({ m: mm, e0: mm.emissive.clone(), i0: mm.emissiveIntensity, e1: LAMP[kind].color, i1: LAMP[kind].intensity * (hit.intensity || 1) });
+    });
+    if (changed) o.material = Array.isArray(o.material) ? list : list[0];
+  });
+
+  // light pools on the floor in front of / behind the car (front of every model is +z)
+  const w = carBox.max.x - carBox.min.x, len = carBox.max.z - carBox.min.z;
+  const pool = (rgb, sx, sz, z, o) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ map: poolTexture(rgb), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    mesh.rotation.x = -Math.PI / 2; mesh.scale.set(sx, sz, 1); mesh.position.set(0, 0.006, z);
+    mesh.userData.o = o; scene.add(mesh); floorObjs.push(mesh); NIGHT.pools.push(mesh);
+  };
+  if (L.head && L.head.length) pool('235,240,255', w * 1.5, len * 0.95, carBox.max.z + len * 0.3, 1);
+  if (L.tail && L.tail.length) pool('255,30,20', w * 1.2, len * 0.32, carBox.min.z - len * 0.07, 0.8);
+}
+
+function applyNight(n) {
+  if (!renderer) return;
+  const mix = (a, b) => a + (b - a) * n;
+  scene.environmentIntensity = mix(DAY_SET.env, NIGHT_SET.env);
+  if (keyL) { keyL.intensity = mix(DAY_SET.key, NIGHT_SET.key); keyL.color.copy(C_DAY).lerp(C_MOON, n); }
+  if (fillL) { fillL.intensity = mix(DAY_SET.fill, NIGHT_SET.fill); fillL.color.copy(C_DAY).lerp(C_MOON, n); }
+  if (rimL) rimL.intensity = mix(DAY_SET.rim, NIGHT_SET.rim);
+  for (const l of NIGHT.lamps) { l.m.emissive.copy(l.e0).lerp(l.e1, n); l.m.emissiveIntensity = l.i0 + (l.i1 - l.i0) * n; }
+  for (const p of NIGHT.pools) p.material.opacity = p.userData.o * n;
+}
+
+function setNight(on, instant) {
+  NIGHT.on = !!on;
+  if (instant) { NIGHT.tw.v = NIGHT.tw.to = on ? 1 : 0; NIGHT.tw.on = false; applyNight(NIGHT.tw.v); }
+  else twTo(NIGHT.tw, on ? 1 : 0, 0.8);
+  const b = $('#inspectNight');
+  if (b) {
+    b.setAttribute('aria-pressed', String(NIGHT.on));
+    b.querySelector('span').textContent = NIGHT.on ? 'Day' : 'Night';
+    b.querySelector('iconify-icon').setAttribute('icon', NIGHT.on ? 'lucide:sun' : 'lucide:moon');
+    b.title = NIGHT.on ? 'Day: normal studio lighting (N)' : 'Night: dim the scene and switch the lights on (N)';
+  }
+  syncUrl();
+}
+
+/* ---------- shareable builds: car, paint and lighting live in the address ---------- */
+function buildParams(withCar) {
+  const q = new URLSearchParams(location.search);
+  if (withCar && CAR) q.set('car', CAR.id);
+  if (M.paintId && M.paintId !== 'original') q.set('paint', M.paintId); else q.delete('paint');
+  if (NIGHT.on) q.set('light', 'night'); else q.delete('light');
+  return q.toString();
+}
+function syncUrl() {                   // keep the address bar in step, so copying it from the browser also works
+  if (!ins.ready) return;
+  const s = buildParams(false);
+  try { history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch (e) {}
+}
+function shareUrl() { return location.origin + location.pathname + '?' + buildParams(true) + '#anatomy'; }
+function applyUrlState() {
+  const q = new URLSearchParams(location.search);
+  const p = M.paints.find((x) => x.id === q.get('paint'));
+  if (p && M.paintMats.length) {       // straight to the colour, no fade
+    M.paintId = p.id;
+    if (p.hex === null) M.paintTo.copy(M.paintOrig); else M.paintTo.set(p.hex);
+    M.paintCur.copy(M.paintTo); M.paintFrom.copy(M.paintTo); M.paintTw.v = 1; M.paintTw.on = false;
+    for (const m of M.paintMats) m.color.copy(M.paintCur);
+  }
+  if (q.get('light') === 'night' && NIGHT.lamps.length) setNight(true, true);
+}
+
+let toastT = 0;
+function toast(msg) {
+  const t = $('#inspectToast'); if (!t) return;
+  t.textContent = msg; t.classList.add('is-on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('is-on'), 2200);
+  announce(msg);
+}
+async function shareBuild() {
+  const url = shareUrl();
+  const paint = (M.paints.find((x) => x.id === M.paintId) || {}).label;
+  const title = `${CAR ? CAR.trim || CAR.shortName : 'Car'}${paint && M.paintId !== 'original' ? ' in ' + paint : ''} — Car Anatomy`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); }
+  catch (e) { window.prompt('Copy this link:', url); }
+}
+
+function saveImage() {
+  if (!renderer) return;
+  renderer.render(scene, camera);                  // draw now, so the canvas still holds the frame when we copy it
+  const src = renderer.domElement, w = src.width, h = src.height;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = '#080808'; g.fillRect(0, 0, w, h);
+  g.drawImage(src, 0, 0);
+  // caption, bottom left
+  const u = Math.max(1, Math.min(w, h * 1.6) / 1000), pad = 34 * u;
+  const paint = M.paints.find((x) => x.id === M.paintId);
+  const line3 = [paint && M.paintId !== 'original' ? paint.label + ' paint' : 'Original paint', NIGHT.on ? 'Night' : null].filter(Boolean).join('  ·  ').toUpperCase();
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = '#CCFF00'; g.font = `400 ${13 * u}px "JetBrains Mono", monospace`;
+  g.fillText('// CAR ANATOMY', pad, h - pad - 52 * u);
+  const title = String((CAR && (CAR.trim || CAR.shortName)) || '').toUpperCase();
+  let fs = 30 * u; g.font = `800 ${fs}px Syne, sans-serif`;
+  const tw = g.measureText(title).width; if (tw > w - pad * 2) { fs *= (w - pad * 2) / tw; g.font = `800 ${fs}px Syne, sans-serif`; }   // fit narrow (phone) shots
+  g.fillStyle = '#E0E0E0'; g.fillText(title, pad, h - pad - 18 * u);
+  g.fillStyle = '#888'; g.font = `400 ${12 * u}px "JetBrains Mono", monospace`;
+  g.fillText(line3, pad, h - pad);
+  const name = ['car-anatomy', CAR && CAR.id, M.paintId !== 'original' && M.paintId, NIGHT.on && 'night'].filter(Boolean).join('-') + '.png';
+  c.toBlob((blob) => {
+    if (!blob) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Image saved');
+  }, 'image/png');
+}
+
+/* --- model hooks, filled by initInspect() --- */
+const M = {
+  wheel: [], wheelOut: new THREE.Vector3(1, 0, 0), wheelTw: mkTw(0),
+  mixer: null, doorAction: null, doorOpen: 1.333, doorTw: mkTw(0), doorObj: null, doorQ: null, doorHinge: null,
+  paintMats: [], paintFrom: new THREE.Color(), paintTo: new THREE.Color(), paintCur: new THREE.Color(), paintOrig: null, paintTw: mkTw(1), paintId: 'original',
+  exMats: [], exTw: mkTw(0),
+  pts: {}, poses: {}, hotspots: [], labels: [], views: {}, paints: [], underLabel: '',
+};
+const LIM = {
+  ext:   { elMin: -2, elMax: 68, dMin: 4.5, dMax: 22 },
+  brake: { elMin: -2, elMax: 55, dMin: 2.4, dMax: 10 },
+  under: { elMin: -80, elMax: -6, dMin: 2.5, dMax: 12 },
+  cabin: { elMin: -40, elMax: 30, look: true, fovMin: 40, fovMax: 75 },
+};
+// paint swatches come from cars.js (anatomy.inspect.paint.swatches); filled in by initInspect
+M.paints = [];
+
+// Inspect views (button / hotspot id → key in cars.js anatomy.inspect)
+const VIEW_KEY = { brake: 'brakes', cockpit: 'cockpit', paint: 'paint', underbody: 'underbody' };
+function initInspect(gltf, model, root, carBox) {
+  const byName = (n) => (n ? root.children.find((c) => norm(c.name) === norm(n)) : null);
+  const boxOf = (objs) => { const b = new THREE.Box3(); objs.forEach((o) => b.expandByObject(o)); return b; };
+  const v3 = (a) => new THREE.Vector3().fromArray(a);
+  const ctr = (objs) => boxOf(objs).getCenter(new THREE.Vector3());
+  const hsPos = (h, def) => (h && Array.isArray(h.position) ? v3(h.position) : def);       // explicit position from cars.js, or derived from the nodes
+  const hsNrm = (h, def) => (h && Array.isArray(h.normal) ? v3(h.normal).normalize() : def);
+  const camPose = (c, defT, az, el, d) => P(c && c.target ? c.target : defT, c && c.az != null ? c.az : az, c && c.el != null ? c.el : el, c && c.distance != null ? c.distance : d, 30);
+  const P = (t, az, el, d, fov) => ({ t: t.toArray ? t.toArray() : t, az, el, d, fov });
+  const nodeInfo = (obj) => {                                                               // reuse the exploded-view data when the node is a story part
+    for (const p of partList) for (const n of p.nodes) if (n.obj === obj) return n;
+    return { obj, base: obj.getWorldPosition(new THREE.Vector3()), inv: obj.parent.matrixWorld.clone().invert() };
+  };
+  const len = carBox.max.z - carBox.min.z, k = len / ((ANA && ANA.lengthMetres) || 4.79);   // world units per metre
+  const hs = [];
+  M.views = {};
+  const home = INSP.home || {};
+  M.poses.home = P(home.target || [0, 0.85, 0], home.az ?? 38, home.el ?? 12, home.distance ?? 13.5, 30);
+
+  // 1) BRAKES — tyre + rim slide out along the axle; disc + caliper stay put
+  const Bc = INSP.brakes;
+  if (Bc) {
+    M.wheel = (Bc.wheelNodes || []).map(byName).filter(Boolean).map(nodeInfo);
+    if (M.wheel.length) {
+      const brakeObjs = (Bc.brakeNodes || []).map(byName).filter(Boolean);
+      const wheelBox = boxOf(M.wheel.map((n) => n.obj)), wheelC = wheelBox.getCenter(new THREE.Vector3());
+      const brakeC = brakeObjs.length ? ctr(brakeObjs) : wheelC.clone();
+      M.wheelOut.set(Math.sign(wheelC.x) || 1, 0, 0);
+      M.slide = (wheelBox.max.x - wheelBox.min.x) * (Bc.slide ?? 2.6);
+      M.poses.brake = camPose(Bc.camera, brakeC.clone().addScaledVector(M.wheelOut, M.slide * 0.45).add(new THREE.Vector3(0, 0.1, 0)), 50, 10, 6.4);
+      hs.push({ view: 'brake', text: (Bc.hotspot && Bc.hotspot.label) || 'Brakes', aria: 'Reveal the front brake',
+        p: hsPos(Bc.hotspot, wheelC.clone().addScaledVector(M.wheelOut, 0.25)), n: hsNrm(Bc.hotspot, M.wheelOut.clone()) });
+      M.views.brake = true;
+    }
+  }
+
+  // 2) COCKPIT — use ONLY the door's own track from the model's animation clip
+  const Cc = INSP.cockpit;
+  if (Cc) {
+    M.doorObj = byName(Cc.doorNode);
+    const clips = gltf.animations || [];
+    const clip = clips.find((a) => a.name === Cc.animation) || clips[0];
+    if (M.doorObj && clip) {
+      const tracks = clip.tracks.filter((t) => t.name.startsWith(M.doorObj.name + '.'));
+      if (tracks.length) {
+        M.doorQ = M.doorObj.quaternion.clone();
+        M.mixer = new THREE.AnimationMixer(model);
+        M.doorAction = M.mixer.clipAction(new THREE.AnimationClip('doorOpen', clip.duration, tracks));
+        M.doorAction.setLoop(THREE.LoopOnce, 1); M.doorAction.clampWhenFinished = true;
+        M.doorAction.play(); M.doorAction.paused = true;
+        // find the most-open moment in the first part of the clip (some clips open, hold, then close)
+        const times = tracks[0].times, q0 = M.doorQ, v = tracks[0].values; let tOpen = times[times.length - 1], best = -1;
+        for (let i = 0; i < times.length && times[i] < clip.duration * 0.6; i++) {
+          const ang = 1 - Math.abs(q0.x * v[i * 4] + q0.y * v[i * 4 + 1] + q0.z * v[i * 4 + 2] + q0.w * v[i * 4 + 3]);
+          if (ang > best + 1e-6) { best = ang; tOpen = times[i]; }
+        }
+        M.doorOpen = tOpen;
+      }
+    }
+    // no door animation in the model: swing the listed door parts about a vertical hinge at the door's front edge
+    if (!M.doorAction && Cc.hinge && Cc.doorNodes && Cc.doorNodes.length) {
+      const objs = Cc.doorNodes.map(byName).filter(Boolean);
+      if (objs.length) {
+        const db = boxOf(objs), sideH = Math.sign(db.getCenter(new THREE.Vector3()).x) || 1;
+        const w = db.max.x - db.min.x, dz = db.max.z - db.min.z, front = (Cc.hinge.edge || 'front') === 'front';
+        M.doorHinge = {
+          objs: objs.map((o) => ({ o, w0: o.matrixWorld.clone(), p0: o.position.clone(), q0: o.quaternion.clone(), s0: o.scale.clone() })),
+          pivot: new THREE.Vector3(sideH > 0 ? db.max.x - w * 0.15 : db.min.x + w * 0.15, 0, front ? db.max.z - dz * 0.03 : db.min.z + dz * 0.03),
+          ang: THREE.MathUtils.degToRad(Cc.hinge.angle ?? 60) * -sideH * (front ? 1 : -1),   // rear of the door swings outward
+        };
+        M.doorObj = objs[0]; M.doorOpen = 1;
+      }
+    }
+    if (M.doorAction || M.doorHinge) {
+      const doorC = M.doorHinge ? boxOf(M.doorHinge.objs.map((d) => d.o)).getCenter(new THREE.Vector3()) : ctr([M.doorObj]), side = Math.sign(doorC.x) || 1;
+      const sw = byName(Cc.steeringWheelNode), swC = sw ? ctr([sw]) : new THREE.Vector3(0.37 * k * side, 1.0, 0.3);
+      const eyeCfg = Cc.eye || {};
+      const eye = swC.clone().add(new THREE.Vector3(0, (eyeCfg.up ?? 0.28) * k, -(eyeCfg.back ?? 0.6) * k));
+      const look = swC.clone().add(new THREE.Vector3(0, 0.12 * k, 2.5 * k));
+      const fwd = look.clone().sub(eye).normalize();
+      const eyeT = eye.clone().addScaledVector(fwd, 0.04);
+      M.poses.door = P(eye, 90 * side, 3, 2.9 * k, 30);
+      M.poses.sill = P(eye, 92 * side, 1, 0.42 * k, 52);
+      M.poses.cabin = P(eyeT, THREE.MathUtils.radToDeg(Math.atan2(-fwd.x, -fwd.z)), THREE.MathUtils.radToDeg(Math.asin(-fwd.y)), 0.04, 62);
+      hs.push({ view: 'cockpit', text: (Cc.hotspot && Cc.hotspot.label) || 'Cockpit', aria: 'Open the driver door and enter the cockpit',
+        p: hsPos(Cc.hotspot, doorC.clone().add(new THREE.Vector3(0.05 * side, 0.12, 0))), n: hsNrm(Cc.hotspot, new THREE.Vector3(side, 0, 0)) });
+      M.views.cockpit = true;
+    }
+  }
+
+  // 3) PAINT — only the named body-paint material changes colour
+  const Pc = INSP.paint;
+  if (Pc && Pc.material) {
+    const seen = new Set();
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+        if (m && m.name === Pc.material && !seen.has(m)) { seen.add(m); M.paintMats.push(m); }
+      });
+    });
+    if (M.paintMats.length) {
+      M.paintOrig = M.paintMats[0].color.clone(); M.paintCur.copy(M.paintOrig); M.paintTo.copy(M.paintOrig);
+      M.paints = (Pc.swatches && Pc.swatches.length ? Pc.swatches : [{ id: 'original', label: 'Original', swatch: '#111', color: null }])
+        .map((s) => ({ id: s.id, label: s.label, sw: s.swatch || s.color || '#111', hex: s.color || null }));
+      M.poses.paint = camPose(Pc.camera, [0, 0.8, 0], 32, 15, 12.5);
+      const hood = new THREE.Vector3(0, carBox.min.y + (carBox.max.y - carBox.min.y) * 0.74, carBox.max.z - len * 0.2);
+      hs.push({ view: 'paint', text: (Pc.hotspot && Pc.hotspot.label) || 'Paint', aria: 'Change the paint colour',
+        p: hsPos(Pc.hotspot, hood), n: hsNrm(Pc.hotspot, new THREE.Vector3(0, 1, 0.35).normalize()) });
+      M.views.paint = true;
+    }
+  }
+
+  // 4) UNDERBODY — the listed parts glow (on their own material copies so nothing else lights up)
+  const Uc = INSP.underbody;
+  if (Uc && Uc.parts && Uc.parts.length) {
+    const found = Uc.parts.map((u) => ({ obj: byName(u.node), label: u.label || u.node })).filter((u) => u.obj);
+    if (found.length) {
+      found.forEach(({ obj }) => obj.traverse((o) => {
+        if (!o.isMesh) return;
+        const cl = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => {
+          const c = m.clone(); c.userData.em0 = c.emissive ? c.emissive.clone() : null; c.userData.ei0 = c.emissiveIntensity ?? 1;
+          M.exMats.push(c); return c;
+        });
+        o.material = Array.isArray(o.material) ? cl : cl[0];
+      }));
+      const exC = ctr(found.map((u) => u.obj));
+      M.poses.under = camPose(Uc.camera, exC.clone().add(new THREE.Vector3(0, -0.05, 0.55 * k)), 205, -30, 6.6);
+      M.labels = found.map((u) => {
+        const d = document.createElement('div'); d.className = 'ins-lbl is-off'; d.textContent = String(u.label).toUpperCase(); d.setAttribute('aria-hidden', 'true');
+        insEls.hs.appendChild(d);
+        return { el: d, p: ctr([u.obj]), on: false };
+      });
+      M.underLabel = found.map((u) => u.label).join(' and ');
+      hs.push({ view: 'underbody', text: (Uc.hotspot && Uc.hotspot.label) || 'Underbody', aria: 'Look beneath the car',
+        p: hsPos(Uc.hotspot, new THREE.Vector3(0, carBox.min.y + 0.35 * k, carBox.min.z + 0.05)), n: hsNrm(Uc.hotspot, new THREE.Vector3(0, -0.15, -1).normalize()) });
+      M.views.underbody = true;
+    }
+  }
+
+  M.hotspots = hs.map((h) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'ins-hs is-off'; b.setAttribute('aria-label', h.aria); b.tabIndex = -1;
+    b.innerHTML = `<span class="d" aria-hidden="true"></span><span class="t" aria-hidden="true">${h.text}</span>`;
+    b.addEventListener('click', () => goTo(h.view));
+    insEls.hs.appendChild(b);
+    return { ...h, el: b, on: false };
+  });
+  // only offer the views this car's model + config support
+  insEls.bar.forEach((b) => { b.hidden = !M.views[b.dataset.view]; });
+  window.__caHotspots = hs.map((h) => ({ view: h.view, position: h.p.toArray().map((x) => +x.toFixed(2)) }));   // handy when writing hotspot positions into cars.js
+
+  ins.ready = true;
+  insEls.enter.disabled = false;
+  $('#inspectNight').hidden = !NIGHT.lamps.length;
+  applyUrlState();
+}
+
+/* --- coded door swing (models without a door animation): t = 0 closed … 1 open --- */
+const _hm = new THREE.Matrix4(), _hr = new THREE.Matrix4(), _hb = new THREE.Matrix4(), _hw = new THREE.Matrix4(), _hl = new THREE.Matrix4();
+function applyHinge(t) {
+  const H = M.doorHinge; if (!H) return;
+  _hm.makeTranslation(H.pivot.x, 0, H.pivot.z).multiply(_hr.makeRotationY(H.ang * t)).multiply(_hb.makeTranslation(-H.pivot.x, 0, -H.pivot.z));
+  for (const d of H.objs) {
+    _hw.multiplyMatrices(_hm, d.w0);
+    _hl.copy(d.o.parent.matrixWorld).invert().multiply(_hw);
+    _hl.decompose(d.o.position, d.o.quaternion, d.o.scale);
+  }
+}
+
+/* --- per-frame work while inspecting --- */
+const hsV = new THREE.Vector3(), hsD = new THREE.Vector3();
+function inspectFrame(dt, now) {
+  rigApply(now, dt);
+
+  // wheel slide (tyre + rim together, along the axle)
+  const wv = twStep(M.wheelTw, now) * (M.slide || 1);
+  for (const n of M.wheel) { hsV.copy(n.base).addScaledVector(M.wheelOut, wv).applyMatrix4(n.inv); n.obj.position.copy(hsV); }
+
+  // driver door (clip time 0 = closed, M.doorOpen = fully open)
+  if (M.doorAction) { M.doorAction.time = twStep(M.doorTw, now); M.mixer.update(0); }
+  else if (M.doorHinge) applyHinge(twStep(M.doorTw, now));
+
+  // paint blend
+  if (M.paintMats.length && (M.paintTw.on || M.paintTw.v < 1)) {
+    const e = twStep(M.paintTw, now);
+    M.paintCur.copy(M.paintFrom).lerp(M.paintTo, e);
+    for (const m of M.paintMats) m.color.copy(M.paintCur);
+  }
+
+  // exhaust glow
+  const ex = twStep(M.exTw, now);
+  if (ex > 0.001 || M.exTw.on) {
+    const pulse = ex * (0.6 + 0.4 * Math.sin(now / 1000 * 3.2));
+    for (const m of M.exMats) if (m.emissive) { m.emissive.setRGB(0.8, 1.0, 0.0); m.emissiveIntensity = pulse * 0.32; }   // lime tint, shape stays readable
+  } else if (M.exMats.length && M.exMats[0].emissiveIntensity !== M.exMats[0].userData.ei0) {
+    for (const m of M.exMats) if (m.emissive) { m.emissive.copy(m.userData.em0); m.emissiveIntensity = m.userData.ei0; }
+  }
+
+  // the floor would cut through the view from below
+  const under = ins.view === 'underbody' || camera.position.y < 0.05;
+  for (const o of floorObjs) o.visible = !under;
+
+  renderer.render(scene, camera);
+
+  // hotspots: exterior views only, and only on the side facing the camera
+  const showHs = !rig.tw && !ins.exiting && (ins.view === 'home' || ins.view === 'paint');
+  for (const h of M.hotspots) {
+    let on = false;
+    if (showHs) {
+      hsD.copy(camera.position).sub(h.p);
+      if (hsD.dot(h.n) > 0) {
+        hsV.copy(h.p).project(camera);
+        if (hsV.z < 1 && Math.abs(hsV.x) < 0.95 && Math.abs(hsV.y) < 0.92) {
+          on = true;
+          h.el.style.transform = `translate(${((hsV.x * 0.5 + 0.5) * W - 15).toFixed(1)}px, ${((-hsV.y * 0.5 + 0.5) * H - 15).toFixed(1)}px)`;
+        }
+      }
+    }
+    if (on !== h.on) { h.on = on; h.el.classList.toggle('is-off', !on); h.el.tabIndex = on ? 0 : -1; }
+  }
+  const showLbl = !rig.tw && ins.view === 'underbody' && !ins.exiting;
+  for (const l of M.labels) {
+    let on = false;
+    if (showLbl) {
+      hsV.copy(l.p).project(camera);
+      if (hsV.z < 1) { on = true; l.el.style.transform = `translate(${((hsV.x * 0.5 + 0.5) * W + 10).toFixed(1)}px, ${((-hsV.y * 0.5 + 0.5) * H - 10).toFixed(1)}px)`; }
+    }
+    if (on !== l.on) { l.on = on; l.el.classList.toggle('is-off', !on); }
+  }
+}
+
+/* --- info card --- */
+// note text for each view comes from cars.js (anatomy.inspect.<view>.note)
+const noteOf = (view) => ((INSP[VIEW_KEY[view]] || {}).note) || {};
+const factsOf = (n) => (n.facts && n.facts.length ? n.facts.map((f, i) => [String(i + 1).padStart(2, '0'), f]) : null);
+const CARDS = {
+  brake: () => { const n = noteOf('brake'); return {
+    k: n.kicker || 'BRAKES', h: n.title || 'Brakes', p: n.body || '', list: factsOf(n),
+    acts: M.wheelTw.to > 0.5
+      ? [['Reassemble', 'reassemble', true], ['Back to exterior', 'home']]
+      : [['Reveal brake', 'reveal', true], ['Back to exterior', 'home']],
+  }; },
+  cockpit: () => { const n = noteOf('cockpit'); return {
+    k: n.kicker || 'COCKPIT', h: n.title || 'Cockpit', p: n.body || 'Drag, use the arrow keys or swipe to look around the cabin.', list: factsOf(n),
+    acts: [['Close door & step out', 'home', true]],
+  }; },
+  paint: () => { const n = noteOf('paint'); return {
+    k: n.kicker || 'PAINT', h: n.title || 'Choose a coat.', p: n.body || '', list: factsOf(n),
+    sw: true, acts: [['Back to exterior', 'home']],
+  }; },
+  underbody: () => { const n = noteOf('underbody'); return {
+    k: n.kicker || 'UNDERBODY', h: n.title || 'Underbody', p: n.body || '', list: factsOf(n),
+    acts: [['Back to exterior', 'home']],
+  }; },
+};
+function setCard(id) {
+  ins.card = id;
+  const el = insEls.card;
+  if (!id) {
+    if (el.contains(document.activeElement)) canvas.focus({ preventScroll: true });   // don't leave focus in a hidden card
+    el.classList.remove('is-on', 'is-paint', 'is-cockpit'); el.inert = true; return;
+  }
+  el.inert = false;
+  const c = CARDS[id]();
+  el.classList.toggle('is-paint', !!c.sw);
+  el.classList.toggle('is-cockpit', id === 'cockpit');
+  el.innerHTML =
+    `<div class="ins-k">${c.k}</div><h3>${c.h}</h3><p>${c.p}</p>` +
+    (c.list ? `<ul>${c.list.map((r) => `<li><span>${r[0]}</span><span>${r[1]}</span></li>`).join('')}</ul>` : '') +
+    (c.sw ? `<div class="ins-sw" role="radiogroup" aria-label="Paint colour">${M.paints.map((p) =>
+      `<button type="button" role="radio" data-paint="${p.id}" aria-checked="${p.id === M.paintId}" style="--c:${p.sw}"><i aria-hidden="true"></i>${p.label}</button>`).join('')}</div>` : '') +
+    `<div class="ins-acts">${c.acts.map((a) => `<button type="button" class="ins-btn${a[2] ? ' is-primary' : ''}" data-act="${a[1]}">${a[0]}</button>`).join('')}</div>`;
+  el.classList.add('is-on');
+  el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
+    const a = b.dataset.act;
+    if (a === 'reassemble') { twTo(M.wheelTw, 0, 1.0); announce('Wheel reassembled.'); setCard('brake'); focusAct('reveal'); }
+    else if (a === 'reveal') { twTo(M.wheelTw, 1, 1.1); announce('Wheel moved out. Brake disc and caliper are visible.'); setCard('brake'); focusAct('reassemble'); }
+    else goTo(a);
+  }));
+  el.querySelectorAll('[data-paint]').forEach((b) => {
+    b.addEventListener('click', () => setPaint(b.dataset.paint));
+    b.addEventListener('keydown', (e) => {
+      const list = [...el.querySelectorAll('[data-paint]')], i = list.indexOf(b);
+      const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault(); const n = list[(i + d + list.length) % list.length]; setPaint(n.dataset.paint); n.focus();
+    });
+  });
+}
+function focusAct(a) { const b = insEls.card.querySelector(`[data-act="${a}"]`); if (b) b.focus({ preventScroll: true }); insEls.card.scrollTop = 0; }
+
+function setPaint(id) {
+  const p = M.paints.find((x) => x.id === id);
+  if (!p || !M.paintMats.length) return;
+  M.paintId = id;
+  M.paintFrom.copy(M.paintCur);
+  if (p.hex === null) M.paintTo.copy(M.paintOrig); else M.paintTo.set(p.hex);
+  M.paintTw.v = 0; twTo(M.paintTw, 1, 0.7);
+  insEls.card.querySelectorAll('[data-paint]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.paint === id)));
+  announce(`Paint: ${p.label}.`);
+  syncUrl();
+}
+
+/* --- views --- */
+const VIEW_NAMES = { home: '— EXTERIOR', brake: '— BRAKES', cockpit: '— COCKPIT', paint: '— PAINT', underbody: '— UNDERBODY' };
+function syncUI() {
+  insEls.viewName.textContent = VIEW_NAMES[ins.view] || '';
+  insEls.bar.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === ins.view)));
+  insEls.hint.innerHTML = ins.view === 'cockpit'
+    ? '<span class="ins-long">Drag or use arrow keys to look around · Scroll or + / − to zoom</span><span class="ins-short">Drag to look around · Pinch to zoom</span>'
+    : '<span class="ins-long">Drag to orbit · Scroll or pinch to zoom · Arrow keys + / − on the model</span><span class="ins-short">Drag to orbit · Pinch to zoom</span>';
+}
+async function leaveCabin(alive) {
+  if (ins.inCabin) {
+    ins.inCabin = false;
+    if (!(await flyTo(M.poses.sill, 0.9)) || !alive()) return false;
+    if (!(await flyTo(M.poses.door, 0.9)) || !alive()) return false;
+  }
+  if (M.doorTw.to > 0) { twTo(M.doorTw, 0, 1.2); await wait(700); }
+  return alive();
+}
+async function goTo(view) {
+  if (!ins.active || ins.exiting) return;
+  if (view !== 'home' && !M.views[view]) return;          // this car has no such view
+  const tok = ++ins.seq, alive = () => tok === ins.seq && ins.active && !ins.exiting;
+  setCard(null);
+  const prev = ins.view;
+  ins.view = view; syncUI();
+  if (view !== 'cockpit' && (ins.inCabin || M.doorTw.to > 0)) { ins.view = prev === 'cockpit' ? 'cockpit-out' : prev; if (!(await leaveCabin(alive))) return; ins.view = view; }
+  if (view !== 'underbody') twTo(M.exTw, 0, 0.5);
+  if (view !== 'brake' && M.wheelTw.to > 0) twTo(M.wheelTw, 0, 0.9);
+
+  if (view === 'home') {
+    if (await flyTo(M.poses.home, 1.2) && alive()) { setLimits(LIM.ext); announce('Exterior view.'); }
+  } else if (view === 'paint') {
+    if (await flyTo(M.poses.paint, 1.1) && alive()) { setLimits(LIM.ext); setCard('paint'); announce('Paint selector open.'); }
+  } else if (view === 'brake') {
+    const fly = flyTo(M.poses.brake, 1.3);
+    await wait(450); if (!alive()) return;
+    twTo(M.wheelTw, 1, 1.2);
+    if (await fly && alive()) { setLimits(LIM.brake); setCard('brake'); announce('Wheel moved out. Brake disc and caliper are visible.'); focusAct('reassemble'); }
+  } else if (view === 'cockpit') {
+    if (!(await flyTo(M.poses.door, 1.1)) || !alive()) return;
+    twTo(M.doorTw, M.doorOpen, 1.3);
+    await wait(950); if (!alive()) return;
+    if (!(await flyTo(M.poses.sill, 1.0)) || !alive()) return;
+    ins.inCabin = true;
+    if (!(await flyTo(M.poses.cabin, 1.2)) || !alive()) return;
+    setLimits({ ...LIM.cabin, azMin: rig.az - 120, azMax: rig.az + 120 });
+    setCard('cockpit'); announce('Driver door open. You are in the driver seat.');
+  } else if (view === 'underbody') {
+    const fly = flyTo(M.poses.under, 1.4);
+    twTo(M.exTw, 1, 1.4);
+    if (await fly && alive()) { setLimits(LIM.under); setCard('underbody'); announce('Underbody view. ' + (M.underLabel || 'Exhaust') + ' highlighted.'); }
+  }
+}
+
+async function resetView() {            // camera + part positions; the chosen paint is kept
+  if (!ins.active || ins.exiting) return;
+  await goTo('home');
+}
+
+/* --- enter / exit --- */
+function assembleAll() {
+  for (const p of partList) {
+    for (const n of p.nodes) { tmpV.copy(n.base).applyMatrix4(n.inv); n.obj.position.copy(tmpV); }
+    if (p.hasGhost) { for (const m of p.mats) { m.opacity = m.userData.o0; m.transparent = m.userData.t0; m.depthWrite = m.userData.dw0; } p.lastG = -1; }
+  }
+}
+function enterInspect() {
+  if (!ins.ready || ins.active) return;
+  ins.active = true; ins.exiting = false; ins.view = 'home'; ins.inCabin = false;
+  ins.savedY = window.scrollY;
+  introT = INTRO_LEN;
+  assembleAll();
+  rig.t.fromArray(storyPose.t); rig.az = storyPose.az; rig.el = storyPose.el; rig.d = storyPose.d; rig.fov = 30;
+  rig.lim = LIM.ext;
+  const mobile = W < 768;
+  shift.x = mobile ? 0 : storyPose.side * SIDE_SHIFT * W; shift.y = mobile ? H * 0.17 : 0;
+  document.documentElement.style.overflow = 'hidden';
+  document.body.style.overflow = 'hidden';
+  stage.classList.add('is-inspecting');
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label', '3D model of the car. Drag or use the arrow keys to orbit, plus and minus to zoom.');
+  aGroup.style.opacity = 0;
+  hudPart.textContent = 'INSPECT MODE';
+  setCard(null);
+  syncUI();
+  if (!running) start();
+  flyTo(M.poses.home, 1.2).then((ok) => { if (ok) setLimits(LIM.ext); });
+  setTimeout(() => canvas.focus({ preventScroll: true }), 50);
+  announce('Inspect mode. Choose Brakes, Cockpit, Paint or Underbody, or use the hotspots on the car.');
+}
+async function exitInspect() {
+  if (!ins.active || ins.exiting) return;
+  const tok = ++ins.seq, alive = () => tok === ins.seq && ins.active;
+  setCard(null);
+  await leaveCabin(alive);
+  if (!alive()) return;
+  ins.exiting = true;
+  twTo(M.wheelTw, 0, 0.7); twTo(M.exTw, 0, 0.4);
+  const p = { t: storyPose.t.slice(), az: storyPose.az, el: storyPose.el, d: storyPose.d, fov: 30 };
+  await flyTo(p, 0.9);
+  // hand everything back to the scroll story
+  M.wheelTw.v = 0; M.wheelTw.on = false; M.exTw.v = 0; M.exTw.on = false; M.doorTw.v = 0; M.doorTw.on = false;
+  inspectFrame(0, performance.now());
+  if (M.doorAction) { M.doorAction.time = 0; M.mixer.update(0); }
+  if (M.doorObj && M.doorQ) M.doorObj.quaternion.copy(M.doorQ);
+  if (M.doorHinge) M.doorHinge.objs.forEach((d) => { d.o.position.copy(d.p0); d.o.quaternion.copy(d.q0); d.o.scale.copy(d.s0); });
+  for (const o of floorObjs) o.visible = true;
+  for (const p2 of partList) p2.lastG = -1;
+  camera.fov = 30; camera.near = 0.1; camera.updateProjectionMatrix();
+  M.hotspots.forEach((h) => { h.on = false; h.el.classList.add('is-off'); h.el.tabIndex = -1; });
+  M.labels.forEach((l) => { l.on = false; l.el.classList.add('is-off'); });
+  ins.active = false; ins.exiting = false; ins.view = 'home';
+  stage.classList.remove('is-inspecting');
+  canvas.removeAttribute('tabindex');
+  canvas.setAttribute('aria-label', CANVAS_LABEL);
+  document.documentElement.style.overflow = '';
+  document.body.style.overflow = '';
+  window.scrollTo({ top: ins.savedY, behavior: 'instant' });
+  lastNear = -1;
+  insEls.enter.focus({ preventScroll: true });
+}
+
+insEls.enter.addEventListener('click', enterInspect);
+insEls.exit.addEventListener('click', exitInspect);
+insEls.reset.addEventListener('click', resetView);
+$('#inspectNight').addEventListener('click', () => { setNight(!NIGHT.on); announce(NIGHT.on ? 'Night: lights on.' : 'Day lighting.'); });
+$('#inspectShare').addEventListener('click', shareBuild);
+$('#inspectSave').addEventListener('click', saveImage);
+insEls.bar.forEach((b) => b.addEventListener('click', () => goTo(b.dataset.view)));
+
+/* ---------- run only while the section is on screen ---------- */
+let running = false, raf = 0, last = 0;
+function start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
+function stop() { running = false; cancelAnimationFrame(raf); }
+new IntersectionObserver((es) => { es[0].isIntersecting ? start() : stop(); }, { rootMargin: '200px 0px' }).observe(section);
+
+</script>
+
+</body></html>
