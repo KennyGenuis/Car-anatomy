@@ -84,12 +84,6 @@ background: #CCFF00;
 .clip-notch {
 clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
 }
-.grid-bg {
-background-image: linear-gradient(to right, #1a1a1a 1px, transparent 1px),
-linear-gradient(to bottom, #1a1a1a 1px, transparent 1px);
-background-size: 40px 40px;
-}
-@media (max-width: 767px) { .grid-bg { display: none; } }   /* phones: no square grid behind sections */
 
 /* ===== ANATOMY (3D exploded view) ===== */
 #anatomyCanvas { opacity: 0; transition: opacity 1.4s cubic-bezier(.2,.7,.2,1); }
@@ -468,7 +462,6 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
         <div class="pl-half pl-top"></div>
         <div class="pl-half pl-bot"></div>
         <div class="pl-ui">
-            <div class="absolute inset-0 grid-bg opacity-[.06]"></div>
             <div class="absolute bottom-6 left-6 text-[10px] tracking-widest opacity-60">DESIGNED BY KENNYCODES</div>
             <div class="absolute bottom-6 right-6 text-[10px] tracking-widest opacity-60 hidden sm:block">DO NOT RELEASE THE CLUTCH</div>
 
@@ -625,7 +618,6 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
         <!-- Night-road background -->
         <div class="absolute inset-0 z-0 bg-[#080808]">
             <div class="absolute inset-0" style="background: radial-gradient(ellipse 70% 55% at 80% 74%, rgba(204,255,0,.10), transparent 60%), radial-gradient(ellipse 80% 60% at 15% 0%, #161616, transparent 60%);"></div>
-            <div class="absolute inset-0 grid-bg opacity-[.06]"></div>
             <svg id="heroRoad" class="absolute left-0 bottom-0 w-full h-[54%]" viewBox="0 0 1600 540" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
             <!-- hero car artwork removed for now (its .hero-car styles are kept for whatever goes here next) -->
             <!-- Scanlines/Grid Overlay -->
@@ -691,7 +683,6 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
     <!-- ANATOMY: scroll-driven 3D exploded view -->
     <section id="anatomy" class="relative bg-[#080808] border-b border-[#333333]" style="height: 865vh;">
         <div id="anatomyStage" class="sticky top-0 w-full overflow-hidden" style="height: 100vh; height: 100dvh;">
-            <div class="absolute inset-0 grid-bg opacity-10 pointer-events-none"></div>
             <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(ellipse at 50% 58%, rgba(204,255,0,.045) 0%, transparent 55%);"></div>
 
             <canvas id="anatomyCanvas" class="absolute inset-0 w-full h-full block" aria-label="Interactive exploded 3D view of a 2021 BMW M4 Competition"></canvas>
@@ -776,7 +767,6 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
 
     <!-- PERFORMANCE: same layout for every car, from cars.js -->
     <section id="performance" class="relative bg-[#080808] py-24 border-b border-[#333333]">
-        <div class="absolute inset-0 grid-bg opacity-[.06] pointer-events-none"></div>
         <div class="relative px-6 md:px-12 mb-12 flex items-end justify-between gap-6 border-b border-[#333333] pb-6">
             <h2 class="sec-title font-display font-bold uppercase tracking-tighter">Performance</h2>
             <div class="text-xs text-[#555] uppercase hidden md:block">// Manufacturer figures</div>
@@ -786,7 +776,6 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
 
     <!-- SOUND LAB: rev the selected car (engine + audio from cars.js) -->
     <section id="sound-lab" class="relative bg-[#080808] py-24 border-b border-[#333333] overflow-hidden">
-        <div class="absolute inset-0 grid-bg opacity-[.06] pointer-events-none"></div>
         <div class="relative px-6 md:px-12 mb-14 flex items-end justify-between border-b border-[#333333] pb-6">
             <h2 class="sec-title font-display font-bold uppercase tracking-tighter">Sound_Lab</h2>
             <div class="text-xs text-[#555] uppercase hidden md:block">// <span data-bind="sound-car">BMW M4 Competition</span> · start it, hold the throttle</div>
@@ -911,7 +900,6 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
             return '<article class="group border-b border-[#333333] hover:bg-[#111111] transition-colors duration-500" aria-label="' + esc(c.trim) + '">' +
                 '<div class="grid grid-cols-1 lg:grid-cols-12 gap-0 min-h-[400px]">' +
                   '<div class="lg:col-span-5 relative lg:border-r border-[#333333] overflow-hidden bg-[#0a0a0a] min-h-[260px]">' +
-                    '<div class="absolute inset-0 grid-bg opacity-[.08]"></div>' +
                     (c.drawing ? '<div data-car="' + esc(c.drawing) + '" class="absolute inset-0 flex items-center justify-center p-6 md:p-10 text-[#5a5a5a] group-hover:text-[#E0E0E0] transition-colors duration-700"></div>' : '') +
                     '<div class="gar-tags">' + (c.featured ? '<span class="gar-tag is-lime">Featured car</span>' : '') + (isSel && cars.length > 1 ? '<span class="gar-tag">Now viewing</span>' : '') + '</div>' +
                   '</div>' +
