@@ -211,12 +211,22 @@ transition: color .4s;
 }
 @media (min-width: 768px) { .ins-hint .ins-short { display: none; } }
 @media (max-width: 420px) { .ins-bar-in .ins-btn iconify-icon { display: none; } .ins-bar-in { gap: .3rem; } }
+@media (max-width: 767px) { #inspectUI [data-view="explode"] { display: none; } }   /* exploded view is desktop-only */
 .ins-sw { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; }
 .ins-sw button { display: flex; align-items: center; gap: .5rem; padding: .45rem .7rem .45rem .45rem; min-height: 40px; border: 1px solid #333;
   background: #0d0d0d; color: #ccc; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; transition: border-color .25s, color .25s; }
 .ins-sw button i { width: 22px; height: 22px; border: 1px solid #444; background: var(--c); display: block; }
 .ins-sw button:hover { border-color: #888; }
 .ins-sw button[aria-checked="true"] { border-color: #CCFF00; color: #CCFF00; }
+/* exploded view: assembled <-> exploded slider */
+.ins-ex { display: flex; align-items: center; gap: .7rem; margin-top: .9rem; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: #666; }
+.ins-ex input { flex: 1; min-width: 0; height: 40px; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.ins-ex input::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, #CCFF00 var(--v, 0%), #333 var(--v, 0%)); }
+.ins-ex input::-moz-range-track { height: 2px; background: #333; }
+.ins-ex input::-moz-range-progress { height: 2px; background: #CCFF00; }
+.ins-ex input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -8px; background: #080808; border: 2px solid #CCFF00; border-radius: 50%; }
+.ins-ex input::-moz-range-thumb { width: 14px; height: 14px; background: #080808; border: 2px solid #CCFF00; border-radius: 50%; }
+.ins-ex input:focus-visible { outline: 2px solid #CCFF00; outline-offset: 2px; }
 .ins-sw button:focus-visible { outline: 2px solid #CCFF00; outline-offset: 2px; }
 .ins-hs { position: absolute; left: 0; top: 0; z-index: 18; display: flex; align-items: center; gap: .55rem; padding: 0; background: none; border: 0; cursor: pointer;
   color: #E0E0E0; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; transition: opacity .3s; will-change: transform; }
@@ -267,6 +277,11 @@ html[data-has-anatomy="no"] #anatomy, html[data-has-anatomy="no"] [data-nav="ana
 html[data-has-engine="no"] #sound-lab, html[data-has-engine="no"] [data-nav="sound-lab"],
 html[data-has-specs="no"] #performance, html[data-has-specs="no"] [data-nav="performance"],
 html[data-has-compare="no"] #compare, html[data-has-compare="no"] [data-nav="compare"] { display: none !important; }
+/* section menu: the section on screen is highlighted; on phones it slides away while scrolling down */
+#siteNav { transition: transform .35s cubic-bezier(.2,.7,.2,1), opacity .35s; }
+#siteNav a[aria-current="true"] { background: #CCFF00; color: #000; }
+@media (max-width: 767px) { #siteNav.is-hidden { transform: translate(-50%, calc(100% + 2rem)); opacity: 0; pointer-events: none; } }
+@media (prefers-reduced-motion: reduce) { #siteNav { transition: none; } }
 .sec-title { font-size: min(2.25rem, 8.8vw); }
 @media (min-width: 768px) { .sec-title { font-size: 3.75rem; } }
 /* hero tachometer: smaller on shorter screens, hidden when the headline needs the room */
@@ -494,7 +509,6 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
                 </svg>
                 <div id="plRoad" class="pl-road"></div>
                 <div class="pl-readout"><span id="plPct">000</span><small>%</small></div>
-                <div id="plLabel" class="text-[#CCFF00] text-xs tracking-widest">IGNITION</div>
                 <div id="plTicks" class="pl-ticks" aria-hidden="true"></div>
             </div>
         </div>
@@ -578,8 +592,7 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
             pct.textContent = String(Math.round(disp * 100)).padStart(3, '0');
             var lit = Math.floor(disp * TICKS);
             if (lit !== lastLit) { lastLit = lit; for (var k = 0; k < TICKS; k++) ticks[k].className = k < lit ? 'on' : ''; }
-            var lb = disp >= 1 ? 'LAUNCH' : disp > 0.7 ? 'LAUNCH_CONTROL' : disp > 0.3 ? 'WARMING_TYRES' : 'IGNITION';
-            if (lb !== lastLabel) { lastLabel = lb; label.textContent = lb; }
+           
         }
         requestAnimationFrame(frame);
 
@@ -590,7 +603,7 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
 
 
     <!-- NAVIGATION: Floating Pill Bar -->
-    <nav class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-auto max-w-[96vw]" aria-label="Sections">
+    <nav id="siteNav" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-auto max-w-[96vw]" aria-label="Sections">
         <div class="bg-[#111111] border border-[#333333] px-1 py-1 flex items-center gap-1 rounded-none shadow-2xl">
             <a href="#garage" data-nav="garage" class="px-3 sm:px-4 py-2 text-xs uppercase tracking-widest hover:bg-[#CCFF00] hover:text-black transition-colors duration-300">Garage</a>
             <a href="#anatomy" data-nav="anatomy" class="px-3 sm:px-4 py-2 text-xs uppercase tracking-widest hover:bg-[#CCFF00] hover:text-black transition-colors duration-300">Anatomy</a>
@@ -746,6 +759,7 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
                         <button type="button" class="ins-btn" data-view="cockpit" aria-pressed="false"><iconify-icon icon="lucide:armchair" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon>Cockpit</button>
                         <button type="button" class="ins-btn" data-view="paint" aria-pressed="false"><iconify-icon icon="lucide:palette" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon>Paint</button>
                         <button type="button" class="ins-btn" data-view="underbody" aria-pressed="false"><iconify-icon icon="lucide:arrow-down-to-line" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon>Underbody</button>
+                        <button type="button" class="ins-btn" data-view="explode" aria-pressed="false"><iconify-icon icon="lucide:boxes" width="14" stroke-width="1.5" aria-hidden="true"></iconify-icon>Explode</button>
                     </div>
                 </div>
                 <div id="inspectToast" class="ins-toast" aria-hidden="true"></div>
@@ -844,16 +858,48 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
     </section>
 
     <!-- FOOTER -->
-    <footer class="border-t border-[#333333] py-12 px-6 text-[10px] uppercase tracking-widest text-[#444] flex flex-col md:flex-row justify-between items-center gap-4">
+    <footer class="border-t border-[#333333] pt-12 pb-28 md:pb-24 px-6 text-[10px] uppercase tracking-widest text-[#444] flex flex-col md:flex-row justify-between items-center gap-4">
         <div>
             © 2026 Car Anatomy. Explore how cars are built.
         </div>
         <div class="flex gap-6">
-            <a href="#" class="hover:text-[#CCFF00] transition-colors">Instagram</a>
-            <a href="#" class="hover:text-[#CCFF00] transition-colors">Twitter</a>
-            <a href="#" class="hover:text-[#CCFF00] transition-colors">Legal</a>
+            <a href="https://www.instagram.com/kenny_codes?evlk=dmJzNG45bWtkbmM3&utm_source=qr" class="hover:text-[#CCFF00] transition-colors">Instagram</a>
+            <a href="https://x.com/ef_kendowski?s=11" class="hover:text-[#CCFF00] transition-colors">Twitter</a>
+            <a href="https://kenbuilds.netlify.app/" class="hover:text-[#CCFF00] transition-colors">Legal</a>
         </div>
     </footer>
+
+<script>
+/* section menu: highlight the section on screen; on phones hide the menu while scrolling down, show it on the way back up */
+(function () {
+    var nav = document.getElementById('siteNav');
+    if (!nav) return;
+    var links = [].slice.call(nav.querySelectorAll('a[data-nav]'));
+    var setActive = function (id) {
+        links.forEach(function (a) { if (a.dataset.nav === id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    };
+    // the section crossing the middle of the screen is the active one (none over the hero)
+    if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (es) {
+            es.forEach(function (e) { if (e.isIntersecting) setActive(e.target.id); });
+        }, { rootMargin: '-50% 0px -50% 0px' });
+        ['top'].concat(links.map(function (a) { return a.dataset.nav; })).forEach(function (id) {
+            var el = document.getElementById(id); if (el) io.observe(el);
+        });
+    }
+    var lastY = window.scrollY, ticking = false;
+    var onScroll = function () {
+        ticking = false;
+        var y = window.scrollY, dy = y - lastY;
+        if (Math.abs(dy) < 6) return;                       // ignore jitter
+        var hide = dy > 0 && y > 120 && !nav.contains(document.activeElement);
+        nav.classList.toggle('is-hidden', hide);
+        lastY = y;
+    };
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+    nav.addEventListener('focusin', function () { nav.classList.remove('is-hidden'); });   // keyboard users always see it
+})();
+</script>
 
 
 <script>
@@ -930,7 +976,7 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
         var tile = function (k, s, sub) { return '<div class="perf-tile"><div class="k">' + esc(k) + '</div><div class="v">' + (s ? num(s.value) + '<small>' + esc(s.unit) + '</small>' : '—') + '</div><div class="s">' + esc(sub || '') + '</div></div>'; };
         var row = function (k, v) { return v ? '<div class="perf-row"><span>' + esc(k) + '</span><span>' + esc(v) + '</span></div>' : ''; };
         perf.innerHTML =
-            '<div class="perf-head"><div><div class="perf-kicker">// PERFORMANCE_FILE</div><h3 class="perf-trim">' + esc(car.trim) + '</h3>' +
+            '<div class="perf-head"><div><div class="perf-kicker">PERFORMANCE_FILE</div><h3 class="perf-trim">' + esc(car.trim) + '</h3>' +
             '<p class="perf-sub">' + esc([sp.engine, sp.drivetrain].filter(Boolean).join(' · ')) + '</p></div></div>' +
             '<div class="perf-tiles">' +
               tile('Power', sp.power, [sp.power && sp.power.alt, sp.power && sp.power.at && '@ ' + sp.power.at].filter(Boolean).join(' · ')) +
@@ -1950,8 +1996,10 @@ const panels = CH.map((c, i) => {
        <span class="text-[#555]">${r[0]}</span>
        <span class="text-right ${r[2] || ''}" ${r[1] === null ? `data-parts="${i}"` : ''}>${r[1] === null ? '—' : r[1]}</span>
      </div>`).join('');
+  // last chapter: carry on to the car's figures (falls back to the garage if this car has no Performance section)
+  const ctaHref = window.CarAnatomy && window.CarAnatomy.has && window.CarAnatomy.has.specs ? '#performance' : '#garage';
   const cta = c.cta
-    ? `<a href="#garage" class="group mt-6 inline-flex items-center gap-4 text-xs tracking-widest uppercase hover:text-[#CCFF00] transition-colors">[ Explore garage ]
+    ? `<a href="${ctaHref}" class="group mt-6 inline-flex items-center gap-4 text-xs tracking-widest uppercase hover:text-[#CCFF00] transition-colors">[ More info ]
          <span class="w-10 h-10 border border-[#E0E0E0] group-hover:border-[#CCFF00] group-hover:bg-[#CCFF00] group-hover:text-black flex items-center justify-center transition-all duration-300">
            <iconify-icon icon="lucide:arrow-down" width="20" stroke-width="1.5"></iconify-icon></span></a>` : '';
   el.innerHTML =
@@ -2707,6 +2755,7 @@ const M = {
   mixer: null, doorAction: null, doorOpen: 1.333, doorTw: mkTw(0), doorObj: null, doorQ: null, doorHinge: null,
   paintMats: [], paintFrom: new THREE.Color(), paintTo: new THREE.Color(), paintCur: new THREE.Color(), paintOrig: null, paintTw: mkTw(1), paintId: 'original',
   exMats: [], exTw: mkTw(0),
+  expTw: mkTw(0), expLast: 0, expCount: 0,      // exploded view: 0 assembled … 1 fully apart
   pts: {}, poses: {}, hotspots: [], labels: [], views: {}, paints: [], underLabel: '',
 };
 const LIM = {
@@ -2719,7 +2768,7 @@ const LIM = {
 M.paints = [];
 
 // Inspect views (button / hotspot id → key in cars.js anatomy.inspect)
-const VIEW_KEY = { brake: 'brakes', cockpit: 'cockpit', paint: 'paint', underbody: 'underbody' };
+const VIEW_KEY = { brake: 'brakes', cockpit: 'cockpit', paint: 'paint', underbody: 'underbody', explode: 'explode' };
 function initInspect(gltf, model, root, carBox) {
   const byName = (n) => (n ? root.children.find((c) => norm(c.name) === norm(n)) : null);
   const boxOf = (objs) => { const b = new THREE.Box3(); objs.forEach((o) => b.expandByObject(o)); return b; };
@@ -2867,6 +2916,15 @@ function initInspect(gltf, model, root, carBox) {
     insEls.hs.appendChild(b);
     return { ...h, el: b, on: false };
   });
+  // 5) EXPLODED VIEW — every moving part of the story at once, pulled back a little further
+  M.expCount = 0;
+  for (const p of partList) if (!p.def.still) p.nodes.forEach((n) => { M.expCount += meshCount(n.obj); });
+  if (M.expCount) {
+    const h = M.poses.home;
+    M.poses.explode = { ...h, el: Math.min(40, h.el + 10), d: h.d * 1.25, fov: 36 };   // wider lens rather than distance, which would reach the fog
+    M.views.explode = true;
+  }
+
   // only offer the views this car's model + config support
   insEls.bar.forEach((b) => { b.hidden = !M.views[b.dataset.view]; });
   window.__caHotspots = hs.map((h) => ({ view: h.view, position: h.p.toArray().map((x) => +x.toFixed(2)) }));   // handy when writing hotspot positions into cars.js
@@ -2901,6 +2959,10 @@ function inspectFrame(dt, now) {
   // driver door (clip time 0 = closed, M.doorOpen = fully open)
   if (M.doorAction) { M.doorAction.time = twStep(M.doorTw, now); M.mixer.update(0); }
   else if (M.doorHinge) applyHinge(twStep(M.doorTw, now));
+
+  // exploded view (after the wheel + door, so it has the last word on part positions)
+  const xe = twStep(M.expTw, now);
+  if (xe > 0 || M.expLast > 0) { applyExplode(xe); M.expLast = xe; }
 
   // paint blend
   if (M.paintMats.length && (M.paintTw.on || M.paintTw.v < 1)) {
@@ -2970,6 +3032,12 @@ const CARDS = {
     k: n.kicker || 'PAINT', h: n.title || 'Choose a coat.', p: n.body || '', list: factsOf(n),
     sw: true, acts: [['Back to exterior', 'home']],
   }; },
+  explode: () => { const n = noteOf('explode'); return {
+    k: n.kicker || 'EXPLODED VIEW', h: n.title || 'Pull it apart.',
+    p: n.body || `${M.expCount} meshes, each sliding out along the line it would come off the car. Drag the slider to take it apart and put it back.`,
+    list: factsOf(n), ex: true,
+    acts: [M.expTw.to > 0.5 ? ['Assemble', 'assemble', true] : ['Explode', 'explode-all', true], ['Back to exterior', 'home']],
+  }; },
   underbody: () => { const n = noteOf('underbody'); return {
     k: n.kicker || 'UNDERBODY', h: n.title || 'Underbody', p: n.body || '', list: factsOf(n),
     acts: [['Back to exterior', 'home']],
@@ -2989,6 +3057,7 @@ function setCard(id) {
   el.innerHTML =
     `<div class="ins-k">${c.k}</div><h3>${c.h}</h3><p>${c.p}</p>` +
     (c.list ? `<ul>${c.list.map((r) => `<li><span>${r[0]}</span><span>${r[1]}</span></li>`).join('')}</ul>` : '') +
+    (c.ex ? `<label class="ins-ex"><span>Assembled</span><input type="range" min="0" max="100" step="1" value="${Math.round(M.expTw.to * 100)}" aria-label="Explode amount" style="--v:${Math.round(M.expTw.to * 100)}%"><span>Exploded</span></label>` : '') +
     (c.sw ? `<div class="ins-sw" role="radiogroup" aria-label="Paint colour">${M.paints.map((p) =>
       `<button type="button" role="radio" data-paint="${p.id}" aria-checked="${p.id === M.paintId}" style="--c:${p.sw}"><i aria-hidden="true"></i>${p.label}</button>`).join('')}</div>` : '') +
     `<div class="ins-acts">${c.acts.map((a) => `<button type="button" class="ins-btn${a[2] ? ' is-primary' : ''}" data-act="${a[1]}">${a[0]}</button>`).join('')}</div>`;
@@ -2996,9 +3065,17 @@ function setCard(id) {
   el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
     const a = b.dataset.act;
     if (a === 'reassemble') { twTo(M.wheelTw, 0, 1.0); announce('Wheel reassembled.'); setCard('brake'); focusAct('reveal'); }
+    else if (a === 'explode-all' || a === 'assemble') { setExplode(a === 'assemble' ? 0 : 1, 1.6); setCard('explode'); focusAct(a === 'assemble' ? 'explode-all' : 'assemble'); }
     else if (a === 'reveal') { twTo(M.wheelTw, 1, 1.1); announce('Wheel moved out. Brake disc and caliper are visible.'); setCard('brake'); focusAct('reassemble'); }
     else goTo(a);
   }));
+  const rng = el.querySelector('.ins-ex input');
+  if (rng) rng.addEventListener('input', () => {
+    const v = rng.value / 100;
+    setExplode(v, 0.25, true);
+    const btn = el.querySelector('[data-act="explode-all"], [data-act="assemble"]');      // keep the main button in step without rebuilding the card
+    if (btn) { const ap = v > 0.5; btn.dataset.act = ap ? 'assemble' : 'explode-all'; btn.textContent = ap ? 'Assemble' : 'Explode'; }
+  });
   el.querySelectorAll('[data-paint]').forEach((b) => {
     b.addEventListener('click', () => setPaint(b.dataset.paint));
     b.addEventListener('keydown', (e) => {
@@ -3010,6 +3087,32 @@ function setCard(id) {
   });
 }
 function focusAct(a) { const b = insEls.card.querySelector(`[data-act="${a}"]`); if (b) b.focus({ preventScroll: true }); insEls.card.scrollTop = 0; }
+
+/* --- exploded view --- */
+function setExplode(v, sec, fromSlider) {
+  twTo(M.expTw, clamp(v, 0, 1), sec);
+  const r = insEls.card.querySelector('.ins-ex input');
+  if (r && !fromSlider) r.value = Math.round(M.expTw.to * 100);
+  if (r) r.style.setProperty('--v', Math.round(M.expTw.to * 100) + '%');
+  if (!fromSlider) announce(v > 0.5 ? 'Car taken apart.' : 'Car reassembled.');
+}
+function applyExplode(e) {
+  for (const p of partList) {
+    if (p.def.still) continue;
+    // how far this part travels: its biggest move in the story, kept within a sensible range
+    if (p.exAmt == null) { let m = 0; for (const a of p.amt) m = Math.max(m, a); p.exAmt = clamp(m || 1, 0.7, 1.8); }
+    for (const n of p.nodes) {
+      const k = e <= 0 ? 0 : e >= 1 ? 1 : easeIO(clamp((e * 1.45 - n.delay * 0.5), 0, 1));   // small stagger between parts
+      tmpV.copy(n.base);
+      if (k) {
+        if (n.dir.lengthSq() > 1e-6) tmpV.addScaledVector(n.dir, p.exAmt * k);
+        tmpV.addScaledVector(n.rad, 0.35 * k);                                                  // and a little outward spread
+      }
+      tmpV.applyMatrix4(n.inv);
+      n.obj.position.copy(tmpV);
+    }
+  }
+}
 
 function setPaint(id) {
   const p = M.paints.find((x) => x.id === id);
@@ -3024,7 +3127,7 @@ function setPaint(id) {
 }
 
 /* --- views --- */
-const VIEW_NAMES = { home: '— EXTERIOR', brake: '— BRAKES', cockpit: '— COCKPIT', paint: '— PAINT', underbody: '— UNDERBODY' };
+const VIEW_NAMES = { home: '— EXTERIOR', brake: '— BRAKES', cockpit: '— COCKPIT', paint: '— PAINT', underbody: '— UNDERBODY', explode: '— EXPLODED' };
 function syncUI() {
   insEls.viewName.textContent = VIEW_NAMES[ins.view] || '';
   insEls.bar.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === ins.view)));
@@ -3051,6 +3154,7 @@ async function goTo(view) {
   if (view !== 'cockpit' && (ins.inCabin || M.doorTw.to > 0)) { ins.view = prev === 'cockpit' ? 'cockpit-out' : prev; if (!(await leaveCabin(alive))) return; ins.view = view; }
   if (view !== 'underbody') twTo(M.exTw, 0, 0.5);
   if (view !== 'brake' && M.wheelTw.to > 0) twTo(M.wheelTw, 0, 0.9);
+  if (view !== 'explode' && M.expTw.to > 0) twTo(M.expTw, 0, 0.9);
 
   if (view === 'home') {
     if (await flyTo(M.poses.home, 1.2) && alive()) { setLimits(LIM.ext); announce('Exterior view.'); }
@@ -3070,6 +3174,13 @@ async function goTo(view) {
     if (!(await flyTo(M.poses.cabin, 1.2)) || !alive()) return;
     setLimits({ ...LIM.cabin, azMin: rig.az - 120, azMax: rig.az + 120 });
     setCard('cockpit'); announce('Driver door open. You are in the driver seat.');
+  } else if (view === 'explode') {
+    // phones: the card covers the lower half, so widen the lens (backing off would put the car in the fog) and drop the car into the free space
+    const xp = W < 768 ? { ...M.poses.explode, fov: 44, t: [M.poses.explode.t[0], M.poses.explode.t[1] + 1.2, M.poses.explode.t[2]] } : M.poses.explode;
+    const fly = flyTo(xp, 1.2);
+    await wait(300); if (!alive()) return;
+    twTo(M.expTw, 1, 1.8);
+    if (await fly && alive()) { setLimits(LIM.ext); setCard('explode'); announce('Exploded view. Use the slider to take the car apart or put it back.'); focusAct('assemble'); }
   } else if (view === 'underbody') {
     const fly = flyTo(M.poses.under, 1.4);
     twTo(M.exTw, 1, 1.4);
@@ -3120,11 +3231,12 @@ async function exitInspect() {
   await leaveCabin(alive);
   if (!alive()) return;
   ins.exiting = true;
-  twTo(M.wheelTw, 0, 0.7); twTo(M.exTw, 0, 0.4);
+  twTo(M.wheelTw, 0, 0.7); twTo(M.exTw, 0, 0.4); twTo(M.expTw, 0, 0.7);
   const p = { t: storyPose.t.slice(), az: storyPose.az, el: storyPose.el, d: storyPose.d, fov: 30 };
   await flyTo(p, 0.9);
   // hand everything back to the scroll story
   M.wheelTw.v = 0; M.wheelTw.on = false; M.exTw.v = 0; M.exTw.on = false; M.doorTw.v = 0; M.doorTw.on = false;
+  M.expTw.v = M.expTw.to = 0; M.expTw.on = false;
   inspectFrame(0, performance.now());
   if (M.doorAction) { M.doorAction.time = 0; M.mixer.update(0); }
   if (M.doorObj && M.doorQ) M.doorObj.quaternion.copy(M.doorQ);

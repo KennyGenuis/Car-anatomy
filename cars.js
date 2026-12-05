@@ -169,7 +169,7 @@ window.CAR_ANATOMY_CARS = [
         {
           tag: '08 — RETURN', title: 'Whole again.',
           body: 'Every part goes back to where it began, but you’ll never see it as one thing again. A machine is a long conversation between thousands of small, stubborn decisions. This one is still talking.',
-          rows: [['STATUS', 'REASSEMBLED', 'text-[#CCFF00]'], ['NEXT', 'GARAGE']],
+          rows: [['STATUS', 'REASSEMBLED', 'text-[#CCFF00]'], ['NEXT', 'PERFORMANCE']],
           cam: { az: -40, el: 12, d: 14.5, t: [0, 0.9, 0] }, side: -1, parts: {}, ghost: {},
           anchor: { part: 'fin' }, cta: true,
         },
@@ -187,7 +187,7 @@ window.CAR_ANATOMY_CARS = [
           hotspot: { label: 'Brakes', position: [1.35, 0.47, 2.13], normal: [1, 0, 0] },
           note: {
             kicker: 'BRAKES // FRONT AXLE', title: 'Heat is the job.',
-            body: 'Press the pedal and brake fluid pushes the caliper’s pistons. They squeeze friction pads against the spinning disc, turning the car’s speed into heat. The disc is vented — air pulled through its core carries that heat away, so the tenth stop bites like the first.',
+            body: 'Press the pedal and brake fluid pushes the caliper’s pistons. They squeeze friction pads against the spinning disc, turning the car’s speed into heat.',
             facts: ['DISC — spins with the wheel, sheds heat', 'CALIPER — fixed to the hub, clamps the pads', 'M COMPOUND — 6-piston fixed caliper, 380 mm front disc']
           }
         },
@@ -418,7 +418,7 @@ window.CAR_ANATOMY_CARS = [
         {
           tag: '08 — RETURN', title: 'Whole again.',
           body: 'Every part goes back to where it began. A race car with number plates — and now you know what’s underneath them.',
-          rows: [['STATUS', 'REASSEMBLED', 'text-[#CCFF00]'], ['NEXT', 'GARAGE']],
+          rows: [['STATUS', 'REASSEMBLED', 'text-[#CCFF00]'], ['NEXT', 'PERFORMANCE']],
           cam: { az: -40, el: 12, d: 14.5, t: [0, 0.9, 0] }, side: -1, parts: {}, ghost: {},
           anchor: { part: 'wing' }, cta: true,
         },
