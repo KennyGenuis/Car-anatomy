@@ -89,6 +89,7 @@ background-image: linear-gradient(to right, #1a1a1a 1px, transparent 1px),
 linear-gradient(to bottom, #1a1a1a 1px, transparent 1px);
 background-size: 40px 40px;
 }
+@media (max-width: 767px) { .grid-bg { display: none; } }   /* phones: no square grid behind sections */
 
 /* ===== ANATOMY (3D exploded view) ===== */
 #anatomyCanvas { opacity: 0; transition: opacity 1.4s cubic-bezier(.2,.7,.2,1); }
@@ -2003,6 +2004,7 @@ scene.fog = new THREE.Fog(0x080808, 15, 40);
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 120);
 const floorObjs = [];      // grid, ring, glow (hidden when Inspect Mode looks from below)
 let keyL = null, rimL = null, fillL = null;   // scene lights (Night mode dims them)
+let floorGrid = null;      // the floor's square grid (left out on phones)
 
 let W = 1, H = 1;
 if (renderer) {
@@ -2022,6 +2024,7 @@ if (renderer) {
   // floor: faint grid + lime ring + soft lime glow (matches the page's grid + #CCFF00)
   const grid = new THREE.GridHelper(80, 80, 0x1f1f1f, 0x151515);
   grid.position.y = -0.002; grid.material.transparent = true; grid.material.opacity = 0.9; scene.add(grid); floorObjs.push(grid);
+  floorGrid = grid;
 
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(5.0, 5.025, 160),
@@ -2048,6 +2051,7 @@ function resize() {
   if (renderer) renderer.setSize(W, H, false);
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
+  if (floorGrid) floorGrid.material.visible = window.innerWidth >= 768;   // same breakpoint as the CSS grid
 }
 new ResizeObserver(resize).observe(stage);
 resize();
