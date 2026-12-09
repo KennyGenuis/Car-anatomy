@@ -14,255 +14,15 @@
      • no `engine`             → no Sound Lab for that car
      • Compare appears once there are 2 or more cars.
 
-   Units: 3D positions are in the model's own units after loading (this M4 is
-   ~6.6 units long, +Z = front, +X = driver side, +Y = up). Camera az/el are in
+   Units: 3D positions are in page units after loading (every model is scaled to
+   ~6.6 units long by anatomy.fit, +Z = front, +X = driver side, +Y = up). Camera az/el are in
    degrees (az 0 = from the front, 90 = driver side, 180 = from behind).
    The Porsche entry is the smallest complete example for adding more cars.
    ========================================================================== */
 window.CAR_ANATOMY_CARS = [
   {
-    id: 'bmw-m4-competition-g82',
-    featured: true,                         // shown on the homepage as "Featured car"
-    make: 'BMW',
-    model: 'M4 Competition',
-    generation: 'G82',
-    year: 2021,
-    trim: '2021 BMW M4 Competition Coupé (G82, RWD)',   // exact year + trim, used as the label everywhere
-    shortName: 'BMW M4 Competition',
-    summary: 'A twin-turbo straight-six, rear-wheel drive and a carbon roof. Take it apart in 3D, open the driver door, reveal the brakes and start the engine.',
-    drawing: 'm4',                          // line drawing for the Garage card ('m4' or 'gt'; see CARS in the page)
-
-    /* ---- Performance + Compare (same layout for every car) ---- */
-    specs: {
-      power:     { value: 503, unit: 'hp', alt: '375 kW · 510 PS', at: '6,250 rpm' },
-      torque:    { value: 650, unit: 'Nm', alt: '479 lb-ft', at: '2,750–5,500 rpm' },
-      accel:     { value: 3.9, unit: 's', label: '0–100 km/h' },
-      topSpeed:  { value: 250, unit: 'km/h', note: 'electronically limited' },
-      engine:    'S58 3.0 L twin-turbo',
-      layout:    'Inline-6, front-mounted',
-      displacement: '2,993 cc',
-      drivetrain: 'Rear-wheel drive',
-      gearbox:   '8-speed M Steptronic automatic',
-      redline:   '7,200 rpm'
-    },
-
-    /* ---- Anatomy: 3D model, exploded-view story, Inspect Mode ---- */
-    anatomy: {
-      model: '2021_bmw_m4_competition.glb',
-      label: '2021 BMW M4 COMPETITION',     // shown in the 3D section's HUD
-      // lamps that glow in Night mode. node: tested against the mesh's node names (lower-case, spaces/_/./- removed,
-      // from the mesh up to the top-level node, joined with spaces); material: tested against the material name.
-      lights: {
-        head: [ { node: /glsslight/, material: /^Material_(161|716|718)$/ },    // laser DRL blades + inner reflectors
-                { node: /headlight/, material: /^Material_(707|708)$/ } ],      // projector lenses
-        tail: [ { node: /tailpiece/, material: /^Material_(738|739|740)$/ },    // L-shaped light blades
-                { node: /tail/,      material: /^Material_279$/, intensity: 0.5 } ]
-      },
-      // parts: top-level node names (lower-case, spaces/_/./- removed) and the direction each part moves
-      parts: {
-        headGlass:   { re: /^headglass$/,                       dir: [0, 0, 1] },
-        headHouse:   { re: /^headlight$/,                       dir: [0, 0, 1] },
-        lens:        { re: /^glsslight(001)?$/,                 dir: [0, 0, 1] },
-        laser:       { re: /^laseralumobj$/,                    dir: [0, 0, 1] },
-        grille:      { re: /^grilles$/,                         dir: [0, -0.05, 1] },
-        grillePiece: { re: /^fgrllpiece$/,                      dir: [0, -0.12, 1] },
-
-        doors:       { re: /^(driver|passenger)door$/,          dir: 'lateral', ghost: true },
-
-        seats:       { re: /^seats$/,                           dir: [0, 1, 0] },
-        rearSeats:   { re: /^(rearseats|rearseatbackrest|plane003)$/, dir: [0, 1, -0.1] },
-        wheelCol:    { re: /^steeringwheel$/,                   dir: [0, 1, 0.12] },
-        dash:        { re: /^dashboard$/,                       dir: [0, 1, 0.3] },
-        belt:        { re: /^seatbelt$/,                        dir: [0, 1, 0] },
-        mirror:      { re: /^(interiormirror|sunvisors)$/,      dir: [0, 1, 0.1] },
-        cabinMisc:   { re: /^(box003|plds)$/,                   dir: [0, 1, 0] },
-
-        tire:        { re: /^tire\d+$/,                         dir: 'lateral', ghost: true },
-        rim:         { re: /^rim\d*$/,                          dir: 'lateral', ghost: true },
-        disc:        { re: /^brakedisc\d*$/,                    dir: 'lateral' },
-        caliper:     { re: /^brake\d*$/,                        dir: 'lateral' },
-
-        spoiler:     { re: /^spoiler$/,                         dir: [0, 1, -0.45] },
-        fin:         { re: /^rooffin$/,                         dir: [0, 1, 0] },
-        diffuser:    { re: /^diffuserdetails$/,                 dir: [0, -0.35, -1] },
-
-        exhaust:     { re: /^exhausts$/,                        dir: [0, -0.05, -1] },
-        muffler:     { re: /^exhaustmuffler$/,                  dir: [0, -0.2, -1] },
-        tailGlass:   { re: /^tailglass$/,                       dir: [0, 0, -1] },
-        tail:        { re: /^tail$/,                            dir: [0, 0, -1] },
-        tailPiece:   { re: /^tailpiece$/,                       dir: [0, 0, -1] },
-        plate:       { re: /^plate$/,                           dir: [0, 0, -1] },
-        plateBolts:  { re: /^platebolts$/,                      dir: [0, 0, -1] },
-        rearCyl:     { re: /^cylinder001$/,                     dir: [0, 0, -1] },
-
-        // only ever fade, never move
-        body:        { re: /^body$/,    dir: [0, 0, 0], ghost: true, still: true },
-        glass:       { re: /^glass$/,   dir: [0, 0, 0], ghost: true, still: true },
-        bumpers:     { re: /^bumpers$/, dir: [0, 0, 0], ghost: true, still: true },
-      },
-      // chapters: the scroll story. cam = camera for that chapter (az, el, d = distance, t = look-at point)
-      chapters: [
-        {
-          tag: '00 — WHOLE', title: 'A machine shaped by wind.',
-          body: 'Before it speaks, it waits. Thousands of small decisions hide inside this shape — every curve argued over, every edge sanded by air. Scroll slowly. We’re going to take it apart the way you’d read a letter you weren’t meant to find.',
-          rows: [['MODEL', '2021 BMW M4 COMPETITION'], ['ENGINE', '3.0 L TWIN-TURBO I6'], ['OUTPUT', '503 HP / 650 NM', 'text-[#CCFF00]']],
-          cam: { az: 38, el: 11, d: 14, t: [0, 0.9, 0] }, side: -1, parts: {}, ghost: {},
-          anchor: { part: 'fin' },
-        },
-        {
-          tag: '01 — LIGHT', title: 'It sees you first.',
-          body: 'The night belongs to whoever arrives carrying a blade of light. Behind the glass, a thin line cuts the dark long before the engine says a word. Below it, the grille — tall, unapologetic — inhales for the turbochargers.',
-          rows: [['INTAKE', 'KIDNEY GRILLE'], ['PARTS', null]],
-          cam: { az: 30, el: 9, d: 10.5, t: [0, 0.75, 2.6] }, side: 1,
-          parts: { headGlass: 1.3, headHouse: 0.85, lens: 0.6, laser: 0.35, grille: 1.25, grillePiece: 0.9 }, ghost: {},
-          anchor: { part: 'grille' },
-        },
-        {
-          tag: '02 — SHELL', title: 'Skin over steel.',
-          body: 'Open the doors and the car exhales. A thin shell, drawn tight over a stiff skeleton, carries the whole argument: stay light, stay rigid, stay quiet until it’s time not to be. Even the roof above is carbon fibre — less weight exactly where you’d never notice it, and always feel it.',
-          rows: [['ROOF', 'CARBON FIBRE'], ['PARTS', null]],
-          cam: { az: 62, el: 12, d: 12.5, t: [1.0, 0.95, 0.2] }, side: -1,
-          parts: { doors: 1.7 }, ghost: {},
-          anchor: { part: 'doors', pick: 'x+' },
-        },
-        {
-          tag: '03 — COCKPIT', title: 'A room built for one question.',
-          body: 'Lift the skin away and the cabin becomes a cockpit. Seats that hold you like a hand. A wheel with two red buttons, two moods you can save for later. Everything is placed to ask one thing only: how fast are you willing to be?',
-          rows: [['STEERING', 'M1 / M2 BUTTONS'], ['PARTS', null]],
-          cam: { az: 55, el: 28, d: 11.5, t: [0, 1.15, -0.2] }, side: 1,
-          parts: { doors: 1.7, seats: 1.5, rearSeats: 1.15, wheelCol: 2.3, dash: 0.8, belt: 1.3, mirror: 2.8, cabinMisc: 1.9 },
-          ghost: { body: 1, glass: 1, bumpers: 1, doors: 1 },
-          anchor: { part: 'wheelCol' },
-        },
-        {
-          tag: '04 — GRIP', title: 'Four small promises.',
-          body: 'Nineteen inches at the front, twenty at the back — different sizes, one purpose. This is where six hundred and fifty newton-metres finally meet the earth, through four patches of rubber, each about the size of your hand.',
-          rows: [['WHEELS', '19" FRONT / 20" REAR'], ['PARTS', null]],
-          cam: { az: 52, el: 12, d: 13.5, t: [1.0, 0.5, 0.2] }, side: -1,
-          parts: { tire: 2.1, rim: 1.5 }, ghost: {},
-          anchor: { part: 'tire', pick: 'x+ z+' },
-        },
-        {
-          tag: '05 — MERCY', title: 'The courage to stop.',
-          body: 'Speed is only half the story. Behind every wheel a steel disc waits to turn motion into heat — the quiet promise that whatever this car starts, it can finish. The brakes aren’t the limit. They’re why the limit is negotiable.',
-          rows: [['BRAKES', 'M COMPOUND'], ['PARTS', null]],
-          cam: { az: 68, el: 9, d: 9, t: [2.1, 0.5, 1.7] }, side: 1,
-          parts: { tire: 2.1, rim: 1.5, disc: 0.45, caliper: 0.9 }, ghost: { tire: 1, rim: 1 },
-          anchor: { part: 'caliper', pick: 'x+ z+' },
-        },
-        {
-          tag: '06 — WIND', title: 'What the air was told.',
-          body: 'A fin on the roof listens. A lip on the trunk presses down. A diffuser underneath lets go of the wind it borrowed. None of it is decoration — at speed, air is a stranger leaning on the car, and these are the answers it was taught.',
-          rows: [['AERO', 'FIN / LIP / DIFFUSER'], ['PARTS', null]],
-          cam: { az: 150, el: 20, d: 11.5, t: [0, 1.2, -2.3] }, side: -1,
-          parts: { spoiler: 1.4, fin: 1.8, diffuser: 1.0 }, ghost: {},
-          anchor: { part: 'spoiler' },
-        },
-        {
-          tag: '07 — VOICE', title: 'And then, the sound.',
-          body: 'Everything until now was silence. Three litres, six cylinders, two turbochargers, one decision — send it all out the back through four tips. Five hundred and three horsepower. It doesn’t shout. It clears its throat.',
-          rows: [['EXHAUST', 'M SPORT / QUAD TIP'], ['PARTS', null]],
-          cam: { az: 138, el: 12, d: 10, t: [0, 0.8, -3.6] }, side: 1,
-          parts: { exhaust: 1.6, muffler: 1.0, tailGlass: 1.3, tail: 0.8, tailPiece: 0.45, plate: 1.0, plateBolts: 1.2, rearCyl: 0.7 }, ghost: {},
-          anchor: { part: 'exhaust' },
-        },
-        {
-          tag: '08 — RETURN', title: 'Whole again.',
-          body: 'Every part goes back to where it began, but you’ll never see it as one thing again. A machine is a long conversation between thousands of small, stubborn decisions. This one is still talking.',
-          rows: [['STATUS', 'REASSEMBLED', 'text-[#CCFF00]'], ['NEXT', 'PERFORMANCE']],
-          cam: { az: -40, el: 12, d: 14.5, t: [0, 0.9, 0] }, side: -1, parts: {}, ghost: {},
-          anchor: { part: 'fin' }, cta: true,
-        },
-      ],
-
-      inspect: {
-        home: { target: [0, 0.85, 0], az: 38, el: 12, distance: 13.5 },
-        // node names as in the .glb (case and spaces don't matter).
-        // hotspot.position: [x, y, z] in model units, or null to place it automatically from the nodes.
-        brakes: {
-          wheelNodes: ['tire07', 'tire06', 'Rim'],          // tyre + rim that slide out together
-          brakeNodes: ['brake disc', 'Brake'],              // disc + caliper that stay put
-          slide: 2.6,                                       // slide distance, in wheel widths
-          camera: { az: 50, el: 10, distance: 6.4 },        // target = between the disc and the slid-out wheel
-          hotspot: { label: 'Brakes', position: [1.35, 0.47, 2.13], normal: [1, 0, 0] },
-          note: {
-            kicker: 'BRAKES // FRONT AXLE', title: 'Heat is the job.',
-            body: 'Press the pedal and brake fluid pushes the caliper’s pistons. They squeeze friction pads against the spinning disc, turning the car’s speed into heat.',
-            facts: ['DISC — spins with the wheel, sheds heat', 'CALIPER — fixed to the hub, clamps the pads', 'M COMPOUND — 6-piston fixed caliper, 380 mm front disc']
-          }
-        },
-        cockpit: {
-          doorNode: 'Driver_Door',                          // its rotation track in the model's animation opens the door
-          animation: 'explode',                             // clip name; only the door's own track is used
-          steeringWheelNode: 'Steering Wheel',              // the driver's eye point is placed relative to it
-          eye: { up: 0.28, back: 0.6 },                     // metres above / behind the wheel centre
-          hotspot: { label: 'Cockpit', position: [1.18, 1.21, 0.24], normal: [1, 0, 0] },
-          note: {
-            kicker: 'COCKPIT // DRIVER SEAT', title: 'A room built for one question.',
-            body: 'Drag, use the arrow keys or swipe to look around the cabin. Pinch, scroll or press + / − to zoom.'
-          }
-        },
-        paint: {
-          material: 'Material_692',                         // the body-paint material shared by the painted panels
-          swatches: [
-            { id: 'original', label: 'Original', swatch: '#0c0d0f', color: null },
-            { id: 'blue',  label: 'Blue',  swatch: '#1f4fa6', color: '#1f4fa6' },
-            { id: 'red',   label: 'Red',   swatch: '#9A031E', color: '#9A031E' },
-            { id: 'white', label: 'White', swatch: '#f1f1ee', color: '#f1f1ee' }
-          ],
-          camera: { target: [0, 0.8, 0], az: 32, el: 15, distance: 12.5 },
-          hotspot: { label: 'Paint', position: [0, 1.43, 2.0], normal: [0, 1, 0.35] },
-          note: {
-            kicker: 'PAINT // BODY PANELS', title: 'Choose a coat.',
-            body: 'Only the painted body panels change. Glass, trim, wheels and lights keep their finish, and the clearcoat reflections stay as modelled.'
-          }
-        },
-        underbody: {
-          parts: [
-            { node: 'exhaust muffler', label: 'Muffler' },
-            { node: 'exhausts', label: 'Quad tips' }
-          ],
-          camera: { az: 205, el: -30, distance: 6.6 },      // target = centre of the parts above
-          hotspot: { label: 'Underbody', position: [0, 0.48, -3.23], normal: [0, -0.15, -1] },
-          note: {
-            kicker: 'UNDERBODY // EXHAUST', title: 'Where the voice leaves.',
-            body: 'Seen from below: exhaust gas reaches the rear silencer, where chambers and valves shape the sound, then splits into four tips — two on each side of the diffuser.',
-            facts: ['MUFFLER — rear silencer box', 'QUAD TIPS — the exit, two per side']
-          }
-        }
-      }
-    },
-
-    /* ---- Sound Lab: engine simulation + recordings ---- */
-    engine: {
-      label: 'S58 · 3.0 L TWIN-TURBO I6',
-      idleRpm: 750, redlineRpm: 7200, limiterKmh: 250,
-      gears: [0, 5.00, 3.20, 2.14, 1.72, 1.31, 1.00, 0.82, 0.64],  // index 0 = neutral; 8-speed automatic
-      finalDrive: 3.154, wheelRadius: 0.34, massKg: 1800,          // approximate figures for the physics
-      torqueCurve: [[0, 0], [800, 250], [1500, 450], [2750, 650], [5500, 650], [6250, 573], [7200, 520], [8000, 400]],  // [rpm, Nm]
-      // audio: leave it out (or list no files) and the Sound Lab shows "no recording" and runs silently.
-      // loops = steady-rpm seamless loops; `rpm` = the engine speed each clip was recorded at (at least 2 needed).
-      audio: {
-        basePath: 'audio/',
-        loops: [
-          { file: 'm4-idle.wav', rpm: 750 },
-          { file: 'm4-rev.wav', rpm: 1070 },
-          { file: 'm4-2000.wav', rpm: 2000 },     // optional — missing files are skipped
-          { file: 'm4-3500.wav', rpm: 3500 },
-          { file: 'm4-5000.wav', rpm: 5000 },
-          { file: 'm4-6500.wav', rpm: 6500 }
-        ],
-        start: 'm4-start.wav',                    // optional one-shot: cranking + fire-up
-        stop: 'm4-stop.wav',                      // optional one-shot: shut-off
-        startSeconds: 1.3,                        // cranking time when there is no start clip
-        volume: 0.9,
-        maxPitch: 7                               // how far (×) a loop may be pitched up to reach redline
-      }
-    }
-  }
-
-  ,{
     id: 'porsche-911-gt3-rs-992',
+    featured: true,                         // shown on the homepage as "Featured car" and opened first
     make: 'Porsche',
     model: '911 GT3 RS',
     generation: '992',
@@ -296,7 +56,7 @@ window.CAR_ANATOMY_CARS = [
         { name: 'TwiXeR_992_glass.004',     color: '#1a1e22', opacity: 0.55, metalness: 0, roughness: 0.05 },   // outer tinted layer (also headlight + rear-light lenses)
         { name: 'TwiXeR_992_glass_int.001', color: '#20252a', opacity: 0.22, metalness: 0, roughness: 0.05 }    // inner layer + windscreen
       ],
-      // lamps that glow in Night mode (see the M4 above). This model's material names don't match what they show, so go by node name.
+      // lamps that glow in Night mode (see the M4 below). This model's material names don't match what they show, so go by node name.
       lights: {
         head: [ { node: /headlight[lr]led\S*(ledlights|headlighthigh|headlight1001)/, intensity: 2.2 },   // LED ring, high beam, 4-point DRL (brighter: they sit behind tinted glass)
                 { node: /headlightglass[lr]led/, intensity: 0.12 } ],                                  // the lens itself glows faintly
@@ -426,6 +186,8 @@ window.CAR_ANATOMY_CARS = [
 
       inspect: {
         home: { target: [0, 0.85, 0], az: 38, el: 12, distance: 13.5 },
+        // Inspect → "Cinematic": slow beauty shots cut to this soundtrack (narration + music, ~41 s); remove to hide the button
+        cinematic: { audio: 'audio/porsche-cinematic.m4a', title: 'Porsche 911 GT3 RS' },
         brakes: {
           wheelNodes: ['Object_4.003_25', 'TwiXeR_992_gt3rs_style_1_chrome_wheels_20x9_249'],   // front driver-side tyre + rim
           brakeNodes: ['amdb11_brakedisc_FR.003_14'],                                           // disc + caliper (one node)
@@ -455,10 +217,11 @@ window.CAR_ANATOMY_CARS = [
           material: 'TwiXeR_992_carPaint.003',
           swatches: [
             { id: 'original', label: 'Original', swatch: '#7b858a', color: null },
-            { id: 'red',   label: 'Red',   swatch: '#b3121d', color: '#b3121d' },
+            { id: 'burgundy', label: 'Burgundy', swatch: '#800020', color: '#4a0614' },
             { id: 'blue',  label: 'Blue',  swatch: '#1b6fb3', color: '#1b6fb3' },
-            { id: 'green', label: 'Green', swatch: '#4e9d3a', color: '#4e9d3a' },
-            { id: 'white', label: 'White', swatch: '#f1f1ee', color: '#f1f1ee' }
+            { id: 'black', label: 'Black', swatch: '#0c0d0f', color: '#0c0d0f' },
+            { id: 'white', label: 'White', swatch: '#e2e2de', color: '#8c8d89' },
+            { id: 'pink',  label: 'Pink',  swatch: '#e8559a', color: '#e8559a' }
           ],
           camera: { target: [0, 0.8, 0], az: 32, el: 15, distance: 12.5 },
           hotspot: { label: 'Paint', position: [0, 1.5, 1.98], normal: [0, 1, 0.35] },
@@ -478,7 +241,6 @@ window.CAR_ANATOMY_CARS = [
           hotspot: { label: 'Underbody', position: [0, 0.51, -3.25], normal: [0, -0.15, -1] },
           note: {
             kicker: 'UNDERBODY // ENGINE + EXHAUST', title: 'Engine behind the axle.',
-            body: 'Seen from below: the flat-six hangs behind the rear axle. Exhaust gas runs from both cylinder banks into the silencers and leaves through two tailpipes in the centre of the bumper.',
             facts: ['FLAT-SIX — 4.0 L, naturally aspirated', 'EXHAUST — one pipe per cylinder bank', 'TAILPIPES — two, in the centre']
           }
         }
@@ -515,8 +277,300 @@ window.CAR_ANATOMY_CARS = [
     }
   }
 
+  ,{
+    id: 'bmw-m4-competition-g82',
+    make: 'BMW',
+    model: 'M4 Competition xDrive',
+    generation: 'G82',
+    year: 2024,
+    trim: '2024 BMW M4 Competition xDrive Coupé (G82, AWD)',   // exact year + trim, used as the label everywhere
+    shortName: 'BMW M4 Competition',
+    summary: 'A twin-turbo straight-six, all-wheel drive that can switch to rear-wheel drive, and a carbon roof. This model includes the engine, the xDrive drivetrain and the suspension — take it apart in 3D, open the driver door and start the engine.',
+    drawing: 'm4',                          // line drawing for the Garage card ('m4' or 'gt'; see CARS in the page)
+
+    /* ---- Performance + Compare (same layout for every car) ---- */
+    specs: {
+      power:     { value: 503, unit: 'hp', alt: '375 kW · 510 PS', at: '6,250 rpm' },
+      torque:    { value: 650, unit: 'Nm', alt: '479 lb-ft', at: '2,750–5,500 rpm' },
+      accel:     { value: 3.5, unit: 's', label: '0–100 km/h' },
+      topSpeed:  { value: 250, unit: 'km/h', note: 'electronically limited' },
+      engine:    'S58 3.0 L twin-turbo',
+      layout:    'Inline-6, front-mounted',
+      displacement: '2,993 cc',
+      drivetrain: 'M xDrive all-wheel drive (with 2WD mode)',
+      gearbox:   '8-speed M Steptronic automatic',
+      redline:   '7,200 rpm'
+    },
+
+    /* ---- Anatomy: 3D model, exploded-view story, Inspect Mode ---- */
+    anatomy: {
+      // "2024 BMW M4 Coupe Competition" by KOElkastasbers on Sketchfab (Sketchfab Standard licence).
+      // Cleaned for the site: the alternative versions stacked in the original (5 caliper colours, 2 caliper designs,
+      // 2 tyre brands, 4 disc types, 2 roofs, red/yellow running lights, CSL parts, a stray badge) were removed,
+      // keeping red calipers, P Zero tyres, steel discs, the carbon roof and white running lights; then compressed.
+      model: '2024_bmw_m4_competition_xdrive.glb',
+      label: '2024 BMW M4 COMPETITION xDRIVE',   // shown in the 3D section's HUD
+      fit: { length: 6.6 },        // the model is in metres; scale it to the page's units (~6.6 long) and stand it on the floor
+      lengthMetres: 4.794,         // real length, for offsets given in metres
+      // the body paint was exported as a perfect mirror (roughness 0), so it showed hard studio reflections and the
+      // colour only in between; the same satin finish as the 911's paint (roughness 1) lets the colour spread evenly
+      materials: [
+        { name: 'M4_2024_paint', roughness: 1, metalness: 0 }
+      ],
+      // lamps that glow in Night mode. node: tested against the mesh's node names (lower-case, spaces/_/./- removed,
+      // from the mesh up to the top-level node, joined with spaces); material: tested against the material name.
+      lights: {
+        head: [ { node: /headlight[lr]m42024blue/, intensity: 1.4 },  // the L-shaped light blades (blue-tinted by day)
+                { node: /headlight[lr]m42024lowhighbeam/ } ],       // low / high beam units
+        tail: [ { node: /taillight2025/ },                          // inner lamps on the boot lid
+                { node: /taillight[lr]m42024(ls5|rs3)/ } ]          // outer lamps
+      },
+      // parts: top-level node names (lower-case, spaces/_/./- removed; they all start with "m42024") and the
+      // direction each part moves
+      parts: {
+        // front
+        headGlass:  { re: /^m42024headlightglass[lr]$/,                           dir: [0, 0, 1] },
+        headHouse:  { re: /^m42024headlight[lr]$/,                                dir: [0, 0, 1] },
+        leds:       { re: /^m42024led[lr]white$/,                                 dir: [0, 0, 1] },
+        grille:     { re: /^m42024grillefcompeti$/,                               dir: [0, -0.05, 1] },
+        bumperF:    { re: /^m42024bumper(bar)?f$/,                                dir: [0, -0.1, 1] },
+        cooling:    { re: /^m42024(radiator|radsupport|radfan\d|intercooler)$/,   dir: [0, 0.25, 1] },
+
+        // engine
+        hood:       { re: /^m42024hood$/,                                         dir: [0, 1, 0.3], ghost: true },
+        engineTop:  { re: /^m42024(enginecover|strutbracef)$/,                    dir: [0, 1, 0.1] },
+        intake:     { re: /^m42024(intake|v8intake)$/,                            dir: [0, 1, 0] },
+        engine:     { re: /^m42024(engine|v8block)$/,                             dir: [0, 0.6, 0] },
+
+        // shell
+        doors:      { re: /^m42024(door|doorpanel|doorglass)f[lr]$/,              dir: 'lateral', ghost: true },
+        fenders:    { re: /^m42024fender(lettering)?[lr](comp)?$/,                dir: 'lateral', ghost: true },
+        mirrors:    { re: /^m42024mirror[lr]$/,                                   dir: 'lateral' },
+        roof:       { re: /^m42024roofcarbon$/,                                   dir: [0, 1, 0] },
+        trunk:      { re: /^m42024(trunk|trunkint|trunklatches|letteringcomp)$/,  dir: [0, 0.7, -1] },
+
+        // cabin
+        seats:      { re: /^m42024seatf[lr]$/,                                    dir: [0, 1, 0] },
+        rearSeats:  { re: /^m42024seatsr$/,                                       dir: [0, 1, -0.1] },
+        steering:   { re: /^m42024(steercomp|turnsignalstalk)$/,                  dir: [0, 1, 0.15] },
+        dash:       { re: /^m42024(dash|dashscreen|dashtach|speedui|needlespeedo|gearui)$/, dir: [0, 1, 0.3] },
+        console:    { re: /^m42024(console|consolecarbon|shifterconsolea)$/,      dir: [0, 1, 0] },
+        pedals:     { re: /^m42024(brake|gas)pedal$/,                             dir: [0, 0.6, 0.6] },
+        mirrorIn:   { re: /^m42024mirrorm$/,                                      dir: [0, 1, 0.1] },
+
+        // xDrive drivetrain + chassis
+        gearbox:    { re: /^m42024transmission(support)?$/,                       dir: [0, 0.9, 0] },
+        transfer:   { re: /^m42024transfercase$/,                                 dir: [0, 1.3, 0] },
+        shafts:     { re: /^m42024driveshaft(f|r|rfawd)$/,                        dir: [0, 1.05, 0] },
+        diffs:      { re: /^m42024diff(f)?$/,                                     dir: [0, 0.8, 0] },
+        halfshafts: { re: /^m42024halfshaft[fr]$/,                                dir: [0, 0.6, 0] },
+        suspFront:  { re: /^m42024(subframef|lowerarmf[ab]|strutf|swaybar(links)?f|tierodf|steeringbox|hubf)$/, dir: [0, 0.35, 1] },
+        suspRear:   { re: /^m42024(subframer|lowerarmra?|upperarmra?|shockr|springr|swaybar(links)?r|tierodr|hubr)$/, dir: [0, 0.35, -1] },
+        fuelTank:   { re: /^m42024fueltank$/,                                     dir: [0, 0.8, -0.2] },
+
+        // wheels + brakes (one node per wheel)
+        tire:       { re: /^m42024tirepzero\d*$/,                                 dir: 'lateral', ghost: true },
+        rim:        { re: /^m42024wheelsmblack\d*$/,                              dir: 'lateral', ghost: true },
+        disc:       { re: /^m42024brakediscf\d*$/,                                dir: 'lateral' },
+        caliper:    { re: /^m42024caliperfl(red|yellow)\d*$/,                     dir: 'lateral' },
+
+        // rear
+        exhaust:    { re: /^m42024exhaustr$/,                                     dir: [0, 0.15, -1] },
+        muffler:    { re: /^m42024exhmufflerr$/,                                  dir: [0, -0.1, -1] },
+        tips:       { re: /^m42024exhaustdoublestraight$/,                        dir: [0, -0.05, -1] },
+        diffuser:   { re: /^m42024diffuser$/,                                     dir: [0, -0.3, -1] },
+        bumperR:    { re: /^m42024(bumperr|reinforcementr)$/,                     dir: [0, 0, -1] },
+        tailLights: { re: /^m42024(taillight|taillightglass|taillightframe|tailgatelight|tailgatelightglass)[lr]$/, dir: [0, 0, -1] },
+
+        // only ever fade, never move
+        body:       { re: /^m42024(body|sideskirt|tailgateframe|fenderint|tubs|enginebay)$/, dir: [0, 0, 0], ghost: true, still: true },
+        cabinShell: { re: /^m42024interior$/,                                     dir: [0, 0, 0], ghost: true, still: true },
+        glass:      { re: /^m42024(windshield|backlight|sideglass[lr])$/,         dir: [0, 0, 0], ghost: true, still: true },
+        floor:      { re: /^m42024(bodyground|undertray|heatshield)$/,            dir: [0, 0, 0], ghost: true, still: true }
+      },
+      // chapters: the scroll story. cam = camera for that chapter (az, el, d = distance, t = look-at point)
+      chapters: [
+        {
+          tag: '00 — WHOLE', title: 'A machine shaped by wind.',
+          body: 'Before it speaks, it waits. Thousands of small decisions hide inside this shape — every curve argued over, every edge sanded by air. Scroll slowly. We’re going to take it apart the way you’d read a letter you weren’t meant to find.',
+          rows: [['MODEL', '2024 BMW M4 COMPETITION xDRIVE'], ['ENGINE', '3.0 L TWIN-TURBO I6'], ['OUTPUT', '503 HP / 650 NM', 'text-[#CCFF00]']],
+          cam: { az: 38, el: 11, d: 14, t: [0, 0.9, 0] }, side: -1, parts: {}, ghost: {},
+          anchor: { part: 'roof' },
+        },
+        {
+          tag: '01 — LIGHT', title: 'It sees you first.',
+          body: 'The night belongs to whoever arrives carrying a blade of light. Behind the glass, two thin LED lines cut the dark long before the engine says a word. Below them, the grille — tall, unapologetic — feeds air to the radiators and the intercooler behind it.',
+          rows: [['INTAKE', 'KIDNEY GRILLE'], ['COOLING', 'RADIATOR + INTERCOOLER'], ['PARTS', null]],
+          cam: { az: 30, el: 9, d: 10.5, t: [0, 0.75, 2.6] }, side: 1,
+          parts: { headGlass: 1.3, headHouse: 0.85, leds: 0.55, grille: 1.25, bumperF: 0.9, cooling: 0.45 }, ghost: {},
+          anchor: { part: 'grille' },
+        },
+        {
+          tag: '02 — SHELL', title: 'Skin over steel.',
+          body: 'Open the doors and the car exhales. A thin shell, drawn tight over a stiff skeleton, carries the whole argument: stay light, stay rigid, stay quiet until it’s time not to be. Even the roof above is carbon fibre — less weight exactly where you’d never notice it, and always feel it.',
+          rows: [['ROOF', 'CARBON FIBRE'], ['PARTS', null]],
+          cam: { az: 62, el: 12, d: 12.5, t: [1.0, 0.95, 0.2] }, side: -1,
+          parts: { doors: 1.7, fenders: 1.1, mirrors: 1.8, roof: 0.55, trunk: 0.45 }, ghost: {},
+          anchor: { part: 'doors', pick: 'x+' },
+        },
+        {
+          tag: '03 — COCKPIT', title: 'A room built for one question.',
+          body: 'Lift the skin away and the cabin becomes a cockpit. Seats that hold you like a hand. A wheel with two red buttons, two moods you can save for later. Everything is placed to ask one thing only: how fast are you willing to be?',
+          rows: [['STEERING', 'M1 / M2 BUTTONS'], ['PARTS', null]],
+          cam: { az: 55, el: 30, d: 12.5, t: [0, 1.1, -0.2] }, side: 1,
+          parts: { doors: 1.7, roof: 0.9, seats: 0.85, rearSeats: 0.65, steering: 1.3, dash: 0.5, console: 0.7, pedals: 0.6, mirrorIn: 1.3 },
+          ghost: { body: 1, glass: 1, doors: 1, fenders: 1 },
+          anchor: { part: 'steering' },
+        },
+        {
+          tag: '04 — HEART', title: 'Six in a row, two turbos.',
+          body: 'Under the bonnet, three litres and six cylinders standing in a straight line, breathing through two turbochargers. Hot air leaves the turbos, cools in the intercooler up front and comes back denser — so every bang is a little bigger than the last.',
+          rows: [['ENGINE', 'S58 3.0 L TWIN-TURBO I6'], ['REDLINE', '7,200 RPM'], ['PARTS', null]],
+          cam: { az: 35, el: 34, d: 12, t: [0, 0.9, 1.6] }, side: -1,
+          parts: { hood: 0.45, engineTop: 0.8, intake: 0.7, engine: 0.3, cooling: 0.45, bumperF: 0.45, grille: 0.45 },
+          ghost: { body: 1, fenders: 1, hood: 1 },
+          anchor: { part: 'engine' },
+        },
+        {
+          tag: '05 — xDRIVE', title: 'Four wheels, one choice.',
+          body: 'Behind the gearbox, a transfer case decides how much drive goes forward through a second propshaft. M xDrive sends power mostly to the rear and adds the front only when it’s needed — or, at the press of a button, turns itself into a rear-wheel-drive car.',
+          rows: [['DRIVE', 'M xDRIVE AWD / 2WD MODE'], ['GEARBOX', '8-SPEED M STEPTRONIC'], ['PARTS', null]],
+          cam: { az: 58, el: 22, d: 15, t: [0, 0.7, 0.2] }, side: 1,
+          parts: { gearbox: 0.9, transfer: 1.1, shafts: 1.0, diffs: 0.9, halfshafts: 0.7, suspFront: 1.0, suspRear: 1.0, fuelTank: 0.8, engine: 0.4 },
+          ghost: { body: 1, glass: 1, doors: 1, fenders: 1, floor: 1, cabinShell: 1, tire: 1, rim: 1 },
+          anchor: { part: 'transfer' },
+        },
+        {
+          tag: '06 — GRIP', title: 'Four small promises.',
+          body: 'Nineteen inches at the front, twenty at the back — different sizes, one purpose. This is where six hundred and fifty newton-metres meet the earth. Behind each wheel, a steel disc and a red caliper wait to turn all of it back into heat.',
+          rows: [['WHEELS', '19" FRONT / 20" REAR'], ['BRAKES', 'M COMPOUND · 6-PISTON'], ['PARTS', null]],
+          cam: { az: 66, el: 10, d: 9.5, t: [1.55, 0.5, 1.95] }, side: -1,
+          parts: { tire: 2.1, rim: 1.5, disc: 0.45, caliper: 0.9 }, ghost: { tire: 1, rim: 1 },
+          anchor: { part: 'caliper', pick: 'x+ z+' },
+        },
+        {
+          tag: '07 — VOICE', title: 'And then, the sound.',
+          body: 'Everything until now was silence. Three litres, six cylinders, two turbochargers, one decision — send it all down a single pipe, through the silencer and out of four tips. Five hundred and three horsepower. It doesn’t shout. It clears its throat.',
+          rows: [['EXHAUST', 'M SPORT / QUAD TIP'], ['PARTS', null]],
+          cam: { az: 150, el: 14, d: 10.5, t: [0, 0.8, -3.4] }, side: 1,
+          parts: { exhaust: 0.8, muffler: 1.0, tips: 1.5, diffuser: 1.0, bumperR: 1.1, tailLights: 0.8, trunk: 0.35 }, ghost: {},
+          anchor: { part: 'tips' },
+        },
+        {
+          tag: '08 — RETURN', title: 'Whole again.',
+          body: 'Every part goes back to where it began, but you’ll never see it as one thing again. A machine is a long conversation between thousands of small, stubborn decisions. This one is still talking.',
+          rows: [['STATUS', 'REASSEMBLED', 'text-[#CCFF00]'], ['NEXT', 'PERFORMANCE']],
+          cam: { az: -40, el: 12, d: 14.5, t: [0, 0.9, 0] }, side: -1, parts: {}, ghost: {},
+          anchor: { part: 'roof' }, cta: true,
+        },
+      ],
+
+      inspect: {
+        startNight: true,                                   // Inspect opens in Night mode for this car (Day is one click away)
+        home: { target: [0, 0.85, 0], az: 38, el: 12, distance: 13.5 },
+        // node names as in the .glb (case, spaces, _ . - don't matter). hotspot.position left out = placed from the nodes.
+        brakes: {
+          wheelNodes: ['M4_2024_tire_pzero', 'M4_2024_wheels_m_black'],         // front driver-side tyre + rim
+          brakeNodes: ['M4_2024_brakedisc_F', 'M4_2024_caliper_FL_red'],         // disc + caliper that stay put
+          slide: 2.6,
+          camera: { az: 50, el: 10, distance: 6.4 },
+          hotspot: { label: 'Brakes', normal: [1, 0, 0] },
+          note: {
+            kicker: 'BRAKES // FRONT AXLE', title: 'Heat is the job.',
+            body: 'Press the pedal and brake fluid pushes the caliper’s pistons. They squeeze friction pads against the spinning disc, turning the car’s speed into heat.',
+            facts: ['DISC — spins with the wheel, sheds heat', 'CALIPER — fixed to the hub, clamps the pads', 'M COMPOUND — 6-piston fixed caliper, 380 mm front disc']
+          }
+        },
+        cockpit: {
+          // this model has no door animation, so the page swings these driver-door parts about a hinge on the door's front edge
+          doorNodes: ['M4_2024_door_FL', 'M4_2024_doorpanel_FL', 'M4_2024_doorglass_FL'],
+          hinge: { edge: 'front', angle: 62 },              // degrees the door opens
+          steeringWheelNode: 'M4_2024_steer_comp',          // the driver's eye point is placed relative to it
+          eye: { up: 0.28, back: 0.6 },                     // metres above / behind the wheel centre
+          hotspot: { label: 'Cockpit', normal: [1, 0, 0] },
+          note: {
+            kicker: 'COCKPIT // DRIVER SEAT', title: 'A room built for one question.',
+            body: 'Drag, use the arrow keys or swipe to look around the cabin. Pinch, scroll or press + / − to zoom.'
+          }
+        },
+        paint: {
+          material: 'M4_2024_paint',                        // the body-paint material shared by the painted panels
+          swatches: [
+            { id: 'original', label: 'Original', swatch: '#5d6064', color: null },
+            { id: 'black', label: 'Black', swatch: '#0c0d0f', color: '#0c0d0f' },
+            { id: 'blue',  label: 'Blue',  swatch: '#1f4fa6', color: '#1f4fa6' },
+            { id: 'burgundy', label: 'Burgundy', swatch: '#800020', color: '#4a0614' },
+            { id: 'white', label: 'White', swatch: '#e2e2de', color: '#8c8d89' }
+          ],
+          camera: { target: [0, 0.8, 0], az: 32, el: 15, distance: 12.5 },
+          hotspot: { label: 'Paint', normal: [0, 1, 0.35] },
+          note: {
+            kicker: 'PAINT // BODY PANELS', title: 'Choose a coat.',
+            body: 'Only the painted body panels change. The carbon roof, glass, trim, wheels and lights keep their finish.'
+          }
+        },
+        underbody: {
+          parts: [
+            { node: 'M4_2024_diff', label: 'Rear diff' },
+            { node: 'M4_2024_exh_muffler_R', label: 'Muffler' },
+            { node: 'M4_2024_exhaust_double_straight', label: 'Quad tips' }
+          ],
+          camera: { az: 205, el: -30, distance: 7.2 },      // target = centre of the parts above
+          hotspot: { label: 'Underbody', normal: [0, -0.15, -1] },
+          note: {
+            kicker: 'UNDERBODY // REAR AXLE + EXHAUST', title: 'Where the voice leaves.',
+            facts: ['REAR DIFF — splits drive between the rear wheels', 'MUFFLER — rear silencer box', 'QUAD TIPS — the exit, two per side']
+          }
+        }
+      }
+    },
+
+    /* ---- Sound Lab: engine simulation + recordings ---- */
+    engine: {
+      label: 'S58 · 3.0 L TWIN-TURBO I6',
+      idleRpm: 750, redlineRpm: 7200, limiterKmh: 250,
+      gears: [0, 5.00, 3.20, 2.14, 1.72, 1.31, 1.00, 0.82, 0.64],  // index 0 = neutral; 8-speed automatic
+      finalDrive: 3.154, wheelRadius: 0.34, massKg: 1775,          // approximate figures for the physics
+      torqueCurve: [[0, 0], [800, 250], [1500, 450], [2750, 650], [5500, 650], [6250, 573], [7200, 520], [8000, 400]],  // [rpm, Nm]
+      // audio: leave it out (or list no files) and the Sound Lab shows "no recording" and runs silently.
+      // loops = steady-rpm seamless loops; `rpm` = the engine speed each clip was recorded at (at least 2 needed).
+      audio: {
+        basePath: 'audio/',
+        loops: [
+          { file: 'm4-idle.wav', rpm: 750 },
+          { file: 'm4-rev.wav', rpm: 1070 },
+          { file: 'm4-2000.wav', rpm: 2000 },     // optional — missing files are skipped
+          { file: 'm4-3500.wav', rpm: 3500 },
+          { file: 'm4-5000.wav', rpm: 5000 },
+          { file: 'm4-6500.wav', rpm: 6500 }
+        ],
+        // Used by the Sound Lab ("Rev in place" and "Simulated drive") and the compare race, in place of `loops` above.
+        // The upper loops are cut from three full-throttle pulls in bmwM4.wav: the slices passing each rpm,
+        // pitch-flattened and joined.
+        labLoops: [
+          { file: 'm4-idle.wav', rpm: 750 },
+          { file: 'm4-rev.wav', rpm: 1070 },
+          { file: 'm4-lab-1500.wav', rpm: 1500 },
+          { file: 'm4-lab-2000.wav', rpm: 2000 },
+          { file: 'm4-lab-2600.wav', rpm: 2600 },
+          { file: 'm4-lab-3200.wav', rpm: 3200 },
+          { file: 'm4-lab-3800.wav', rpm: 3800 },
+          { file: 'm4-lab-4400.wav', rpm: 4400 },
+          { file: 'm4-lab-5000.wav', rpm: 5000 },
+          { file: 'm4-lab-5450.wav', rpm: 5450 }   // the pulls top out ~5,500 rpm; the redline is reached at ≤1.32× pitch
+        ],
+        labMaxPitch: 2,
+        start: 'm4-start.wav',                    // optional one-shot: cranking + fire-up
+        stop: 'm4-stop.wav',                      // optional one-shot: shut-off
+        startSeconds: 1.3,                        // cranking time when there is no start clip
+        volume: 0.9,
+        maxPitch: 7                               // how far (×) a loop may be pitched up to reach redline
+      }
+    }
+  }
+
   /* ---------------------------------------------------------------------------
-     ADDING ANOTHER CAR: copy the Porsche block above (it's the smallest complete
+     ADDING ANOTHER CAR: copy the Porsche block (the first car) (it's the smallest complete
      example), give it a new id, and change the values. Leave out any block you
      don't have assets for — the page hides what a car can't support:
        • no anatomy.model → no 3D section     • no inspect.<view> → that Inspect button is hidden
