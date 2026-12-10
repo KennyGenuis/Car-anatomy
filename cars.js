@@ -227,7 +227,7 @@ window.CAR_ANATOMY_CARS = [
           hotspot: { label: 'Paint', position: [0, 1.5, 1.98], normal: [0, 1, 0.35] },
           note: {
             kicker: 'PAINT // BODY PANELS', title: 'Choose a coat.',
-            body: 'Only the painted panels change. The carbon roof, wing and front lid, the glass, lights and wheels keep their finish.'
+            body: 'Only the painted panels change.'
           }
         },
         underbody: {
@@ -512,7 +512,7 @@ window.CAR_ANATOMY_CARS = [
           hotspot: { label: 'Paint', normal: [0, 1, 0.35] },
           note: {
             kicker: 'PAINT // BODY PANELS', title: 'Choose a coat.',
-            body: 'Only the painted body panels change. The carbon roof, glass, trim, wheels and lights keep their finish.'
+            body: 'Only the painted body panels change.'
           }
         },
         underbody: {

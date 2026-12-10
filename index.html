@@ -212,7 +212,7 @@ transition: color .4s;
 }
 @media (min-width: 768px) { .ins-hint .ins-short { display: none; } }
 @media (max-width: 420px) { .ins-bar-in .ins-btn iconify-icon { display: none; } .ins-bar-in { gap: .3rem; } .ins-bar-in .ins-btn { padding: .55rem .48rem; font-size: 9px; letter-spacing: .08em; } }   /* five views fit across a phone */
-@media (max-width: 767px) { #inspectUI [data-view="brake"] { display: none !important; } }   /* brakes are desktop-only */
+@media (max-width: 767px) { #inspectUI [data-view="brake"], #inspectCine { display: none !important; } }   /* brakes and the cinematic are desktop-only */
 /* cinematic: slow beauty shots with dips to black (the rest of Inspect steps aside while it plays) */
 .cine-fade { position: absolute; inset: 0; z-index: 15; background: #000; opacity: 0; pointer-events: none; }
 .cine-bar { position: absolute; left: 0; right: 0; height: var(--cine-bar, 9vh); z-index: 16; background: #000; pointer-events: none; transition: transform .8s cubic-bezier(.6,0,.2,1); }
@@ -3098,7 +3098,7 @@ const CARDS = {
   }; },
   explode: () => { const n = noteOf('explode'); return {
     k: n.kicker || 'EXPLODED VIEW', h: n.title || 'Pull it apart.',
-    p: n.body || `${M.expCount} meshes, each sliding out along the line it would come off the car. Drag the slider to take it apart and put it back.`,
+    p: n.body || `${M.expCount} meshes, each sliding out along the line it would come off the car.`,
     list: factsOf(n), ex: true,
     acts: [M.expTw.to > 0.5 ? ['Assemble', 'assemble', true] : ['Explode', 'explode-all', true], ['Back to exterior', 'home']],
   }; },
@@ -3354,7 +3354,10 @@ function loadCineAudio() {
     if (a.networkState === 0 || a.networkState === 3) a.load();     // only if nothing is loading yet (load() would undo the unlock)
   });
 }
+// phones get no cinematic at all (the shots are framed for wide screens)
+const isPhone = () => window.matchMedia('(max-width: 767px)').matches;
 async function playCine() {
+  if (isPhone()) return;
   if (!M.cine || cine.on || cine.loading || !ins.active || ins.exiting) return;
   cine.loading = true;
   // unlock playback inside the click itself (iOS Safari refuses play() once we've awaited anything)
@@ -3452,10 +3455,10 @@ openFromHash();                                                         // arriv
 
 // "Inspect car" opens with the car's Cinematic (where it has one); when the film ends, or on Stop / Esc,
 // you're left in the normal Inspect view. Started inside the click so the soundtrack is allowed to play.
-// Reduced motion, or a car without a soundtrack: straight into Inspect.
+// Phones, reduced motion, or a car without a soundtrack: straight into Inspect.
 insEls.enter.addEventListener('click', () => {
   enterInspect();
-  if (M.cine && !reduceMotion) playCine();
+  if (M.cine && !reduceMotion && !isPhone()) playCine();
 });
 insEls.exit.addEventListener('click', exitInspect);
 insEls.reset.addEventListener('click', resetView);
