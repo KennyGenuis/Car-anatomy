@@ -173,16 +173,16 @@ transition: color .4s;
 .ins-bar { position: absolute; left: 0; right: 0; bottom: 1rem; z-index: 20; display: flex; justify-content: center; padding: 0 1rem; }
 .ins-bar-in { display: flex; gap: .4rem; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 3px; }
 .ins-bar-in::-webkit-scrollbar { display: none; }
-.ins-hint { position: absolute; left: 0; right: 0; bottom: 4.4rem; z-index: 19; text-align: center; font-size: 9px; letter-spacing: .22em; color: #9a9a9a; pointer-events: none; text-transform: uppercase; }
+.ins-hint { position: absolute; left: 0; right: 0; bottom: 4.4rem; z-index: 19; text-align: center; font-size: 9px; letter-spacing: .22em; color: #d4d4d4; text-shadow: 0 1px 4px rgba(0,0,0,.55); pointer-events: none; text-transform: uppercase; }
 .ins-card { position: absolute; z-index: 20; left: 1rem; right: 1rem; bottom: 4.6rem; padding: 1.1rem 1.1rem 1rem;
   background: rgba(8,8,8,.8); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid #333;
   opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .35s ease, transform .45s cubic-bezier(.2,.7,.2,1); }
 .ins-card.is-on { opacity: 1; transform: none; pointer-events: auto; }
 .ins-card h3 { font-family: 'Syne', sans-serif; font-weight: 800; text-transform: uppercase; line-height: .95; letter-spacing: -.01em; font-size: 1.35rem; margin: .4rem 0 .6rem; }
-.ins-card p { font-size: 12px; line-height: 1.6; color: #999; font-weight: 300; }
+.ins-card p { font-size: 12px; line-height: 1.6; color: #d0d0d0; font-weight: 300; }
 .ins-card .ins-k { font-size: 10px; letter-spacing: .2em; color: #CCFF00; border-left: 2px solid #CCFF00; padding-left: .6rem; }
 .ins-card .ins-acts { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; }
-.ins-card ul { margin-top: .6rem; font-size: 11px; color: #888; }
+.ins-card ul { margin-top: .6rem; font-size: 11px; color: #c4c4c4; }
 .ins-card li { display: flex; gap: .5rem; padding: .3rem 0; border-bottom: 1px dashed #2a2a2a; }
 .ins-card li span:first-child { color: #CCFF00; min-width: 1.6rem; }
 @media (min-width: 768px) {
@@ -211,8 +211,8 @@ transition: color .4s;
   .ins-bar-in .ins-btn { padding: .55rem .62rem; letter-spacing: .12em; }
 }
 @media (min-width: 768px) { .ins-hint .ins-short { display: none; } }
-@media (max-width: 420px) { .ins-bar-in .ins-btn iconify-icon { display: none; } .ins-bar-in { gap: .3rem; } }
-@media (max-width: 767px) { #inspectUI [data-view="explode"], #inspectUI [data-view="brake"] { display: none !important; } }   /* exploded view + brakes are desktop-only */
+@media (max-width: 420px) { .ins-bar-in .ins-btn iconify-icon { display: none; } .ins-bar-in { gap: .3rem; } .ins-bar-in .ins-btn { padding: .55rem .48rem; font-size: 9px; letter-spacing: .08em; } }   /* five views fit across a phone */
+@media (max-width: 767px) { #inspectUI [data-view="brake"] { display: none !important; } }   /* brakes are desktop-only */
 /* cinematic: slow beauty shots with dips to black (the rest of Inspect steps aside while it plays) */
 .cine-fade { position: absolute; inset: 0; z-index: 15; background: #000; opacity: 0; pointer-events: none; }
 .cine-bar { position: absolute; left: 0; right: 0; height: var(--cine-bar, 9vh); z-index: 16; background: #000; pointer-events: none; transition: transform .8s cubic-bezier(.6,0,.2,1); }
@@ -239,7 +239,7 @@ transition: color .4s;
 .ins-sw button:hover { border-color: #888; }
 .ins-sw button[aria-checked="true"] { border-color: #CCFF00; color: #CCFF00; }
 /* exploded view: assembled <-> exploded slider */
-.ins-ex { display: flex; align-items: center; gap: .7rem; margin-top: .9rem; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: #666; }
+.ins-ex { display: flex; align-items: center; gap: .7rem; margin-top: .9rem; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: #bdbdbd; }
 .ins-ex input { flex: 1; min-width: 0; height: 40px; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
 .ins-ex input::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, #CCFF00 var(--v, 0%), #333 var(--v, 0%)); }
 .ins-ex input::-moz-range-track { height: 2px; background: #333; }
@@ -467,6 +467,10 @@ background: rgba(8,8,8,.84); border: 1px solid #333333; }
 .eng-tag { position: absolute; top: -.75rem; left: 1rem; background: #CCFF00; color: #000; font-size: 10px; font-weight: 700; padding: .25rem .5rem; letter-spacing: .15em; text-transform: uppercase; }
 .eng-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #888; }
 .eng-head-r { display: flex; align-items: center; gap: .75rem; }
+.eng-name { min-width: 0; }
+.eng-car { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .6rem; margin-bottom: .35rem; font-family: 'Syne', sans-serif; font-weight: 700; font-size: clamp(1.15rem, 4.6vw, 1.7rem); line-height: 1.05; letter-spacing: -.01em; color: #fff; text-transform: uppercase; }
+@media (max-width: 767px) { .eng-head { flex-wrap: wrap; } .eng-name { flex: 1 1 100%; } .eng-id { white-space: normal; } }
+.eng-year { font-family: 'JetBrains Mono', monospace; font-weight: 400; font-size: 11px; letter-spacing: .16em; color: #CCFF00; }
 .eng-id { color: #E0E0E0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eng-chip { display: inline-flex; align-items: center; gap: .4rem; color: #777; white-space: nowrap; }
 .eng-chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; border: 1px solid #666; flex: none; }
@@ -757,7 +761,7 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
 
             <!-- HUD -->
             <div class="ana-hud absolute top-20 left-6 md:left-12 pointer-events-none text-[10px] md:text-xs tracking-widest">
-                <div class="text-[#CCFF00] mb-2">// ANATOMY_FILE</div>
+                <div class="text-[#CCFF00] mb-2">ANATOMY_FILE</div>
                 <div id="hudPart" class="text-[#E0E0E0]">00 / 08</div>
                 <div class="text-[#9a9a9a] mt-1 hidden md:block"><span data-bind="anatomy-label">2023 PORSCHE 911 GT3 RS</span> — SCROLL TO DISASSEMBLE</div>
             </div>
@@ -848,9 +852,12 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
 
             <!-- engine + throttle dock -->
             <div id="engineDock" class="eng-dock" data-state="off" role="group" aria-label="Engine controls">
-                <span class="eng-tag">// ENGINE_CONTROL</span>
+                <span class="eng-tag">ENGINE_CONTROL</span>
                 <div class="eng-head">
-                    <div class="eng-id" id="engId">S58 · 3.0 L TWIN-TURBO I6</div>
+                    <div class="eng-name">
+                        <div class="eng-car"><span class="eng-year" data-bind="sound-year">2023</span><span data-bind="sound-car">Porsche 911 GT3 RS</span></div>
+                        <div class="eng-id" id="engId">S58 · 3.0 L TWIN-TURBO I6</div>
+                    </div>
                     <div class="eng-head-r">
                         <span id="engChip" class="eng-chip" data-s="checking" role="status">AUDIO …</span>
                         <div class="eng-btns">
@@ -883,8 +890,8 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
                             <span>RPM <b id="engRpm">0000</b></span>
                         </div>
                         <div class="eng-mode" role="group" aria-label="Mode">
-                            <button type="button" data-mode="rev" class="on" aria-pressed="true">Rev in place</button>
-                            <button type="button" data-mode="drive" aria-pressed="false">Simulated drive</button>
+                            <button type="button" data-mode="drive" class="on" aria-pressed="true">Simulated drive</button>
+                            <button type="button" data-mode="rev" aria-pressed="false">Rev in place</button>
                         </div>
                     </div>
 
@@ -914,11 +921,11 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
             <div class="text-xs text-[#555] uppercase hidden md:block">Details up close</div>
         </div>
         <div class="gal">
-            <figure class="g-wide"><img src="images/gallery/gt3rs-wet.jpg" alt="Blue Porsche 911 GT3 RS throwing spray on a wet track" loading="lazy" decoding="async" style="object-position:50% 45%"><figcaption><span class="gal-cap">Grip is a decision</span><span class="gal-tag">GT3 RS</span></figcaption></figure>
-            <figure><img src="images/gallery/m3-grille.jpg" alt="Grey BMW M3 front grille and headlight" loading="lazy" decoding="async" style="object-position:35% 50%"><figcaption><span class="gal-cap">Air goes where it's told</span><span class="gal-tag">BMW M3</span></figcaption></figure>
-            <figure class="g-full"><img src="images/gallery/amg-gt.jpg" alt="Mercedes-AMG GT R at speed with motion blur" loading="lazy" decoding="async" style="object-position:50% 58%"><figcaption><span class="gal-cap">Faster than the shutter</span><span class="gal-tag">AMG GT R</span></figcaption></figure>
-            <figure class="g-wide"><img src="images/gallery/m4-night.jpg" alt="White BMW M4 driving at night with headlights on" loading="lazy" decoding="async" style="object-position:50% 50%"><figcaption><span class="gal-cap">Made for the night shift</span><span class="gal-tag">BMW M4</span></figcaption></figure>
-            <figure><img src="images/gallery/rs-wheel.jpg" alt="Porsche GT3 RS forged wheel with carbon-ceramic brake and yellow caliper" loading="lazy" decoding="async" style="object-position:50% 42%"><figcaption><span class="gal-cap">Stopping is engineering too</span><span class="gal-tag">Brakes</span></figcaption></figure>
+            <figure class="g-wide"><img src="images/gallery/gt3rs-wet.jpg" alt="Blue Porsche 911 GT3 RS throwing spray on a wet track" loading="lazy" decoding="async" style="object-position:50% 45%"><figcaption><span class="gal-tag">GT3 RS</span></figcaption></figure>
+            <figure><img src="images/gallery/m3-grille.jpg" alt="Grey BMW M3 front grille and headlight" loading="lazy" decoding="async" style="object-position:35% 50%"><figcaption><span class="gal-tag">BMW M3</span></figcaption></figure>
+            <figure class="g-full"><img src="images/gallery/amg-gt.jpg" alt="Mercedes-AMG GT R at speed with motion blur" loading="lazy" decoding="async" style="object-position:50% 58%"><figcaption><span class="gal-tag">AMG GT R</span></figcaption></figure>
+            <figure class="g-wide"><img src="images/gallery/m4-night.jpg" alt="White BMW M4 driving at night with headlights on" loading="lazy" decoding="async" style="object-position:50% 50%"><figcaption><span class="gal-tag">BMW M4</span></figcaption></figure>
+            <figure><img src="images/gallery/rs-wheel.jpg" alt="Porsche GT3 RS forged wheel with carbon-ceramic brake and yellow caliper" loading="lazy" decoding="async" style="object-position:50% 42%"><figcaption><span class="gal-tag">Brakes</span></figcaption></figure>
         </div>
     </section>
 
@@ -986,7 +993,8 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
     var bind = {
         'featured-trim': CA.featured ? CA.featured.trim : '',
         'anatomy-label': car.anatomy && car.anatomy.label ? car.anatomy.label : car.trim,
-        'sound-car': car.shortName || (car.make + ' ' + car.model)
+        'sound-car': car.shortName || (car.make + ' ' + car.model),
+        'sound-year': car.year ? String(car.year) : ''
     };
     document.querySelectorAll('[data-bind]').forEach(function (el) { var v = bind[el.getAttribute('data-bind')]; if (v) el.textContent = v; });
 
@@ -1094,7 +1102,7 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
     if (raceBox && racers.length >= 2) {
         var ticks = [0, 20, 40, 60, 80, 100];
         raceBox.innerHTML = '<div class="race" id="race">' +
-            '<div class="race-head"><div><div class="race-kicker">// SPRINT_TEST</div><h3 class="race-title">0–100 km/h</h3>' +
+            '<div class="race-head"><div><div class="race-kicker">SPRINT_TEST</div><h3 class="race-title">0–100 km/h</h3>' +
             '<p class="race-sub">Both cars launch together at full throttle. Revs and gear changes come from the Sound Lab simulation, paced so each car hits 100 km/h at its published time.</p></div>' +
             '<div class="race-ctl">' +
             '<button type="button" class="race-btn is-go" id="raceGo"><iconify-icon icon="lucide:flag" width="14" aria-hidden="true"></iconify-icon><span>Race</span></button></div></div>' +
@@ -1373,7 +1381,7 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
   /* ---------- state ---------- */
   var S = {
     state: 'off',          // off | cranking | running | stopping
-    mode: 'rev',           // rev | drive
+    mode: 'drive',         // drive | rev (drive is the default)
     rpm: 0, speed: 0,      // rpm, km/h
     gear: 0, shiftT: 0,
     thr: 0,                // smoothed pedal 0..1
@@ -2713,7 +2721,7 @@ function setNight(on, instant) {
 function buildParams(withCar) {
   const q = new URLSearchParams(location.search);
   if (withCar && CAR) q.set('car', CAR.id);
-  if (M.paintId && M.paintId !== 'original') q.set('paint', M.paintId); else q.delete('paint');
+  if (M.paintId && M.paintId !== M.paintDefault) q.set('paint', M.paintId); else q.delete('paint');
   if (NIGHT.on) q.set('light', 'night'); else q.delete('light');
   return q.toString();
 }
@@ -2724,14 +2732,19 @@ function syncUrl() {                   // keep the address bar in step, so copyi
 }
 function applyUrlState() {
   const q = new URLSearchParams(location.search);
-  const p = M.paints.find((x) => x.id === q.get('paint'));
-  if (p && M.paintMats.length) {       // straight to the colour, no fade
-    M.paintId = p.id;
-    if (p.hex === null) M.paintTo.copy(M.paintOrig); else M.paintTo.set(p.hex);
-    M.paintCur.copy(M.paintTo); M.paintFrom.copy(M.paintTo); M.paintTw.v = 1; M.paintTw.on = false;
-    for (const m of M.paintMats) m.color.copy(M.paintCur);
-  }
+  snapPaint(q.get('paint'));
+
   if (q.get('light') === 'night' && NIGHT.lamps.length) setNight(true, true);
+}
+
+// straight to a colour, no fade (the car's default paint on load, or the one in a shared link)
+function snapPaint(id) {
+  const p = M.paints.find((x) => x.id === id);
+  if (!p || !M.paintMats.length) return;
+  M.paintId = p.id;
+  if (p.hex === null) M.paintTo.copy(M.paintOrig); else M.paintTo.set(p.hex);
+  M.paintCur.copy(M.paintTo); M.paintFrom.copy(M.paintTo); M.paintTw.v = 1; M.paintTw.on = false;
+  for (const m of M.paintMats) m.color.copy(M.paintCur);
 }
 
 let toastT = 0;
@@ -2754,13 +2767,14 @@ function saveImage() {
   const paint = M.paints.find((x) => x.id === M.paintId);
   const line3 = [paint && M.paintId !== 'original' ? paint.label + ' paint' : 'Original paint', NIGHT.on ? 'Night' : null].filter(Boolean).join('  ·  ').toUpperCase();
   g.textBaseline = 'alphabetic';
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 6 * u; g.shadowOffsetY = 1 * u;   // keeps the caption readable over bright paint or floor
   g.fillStyle = '#CCFF00'; g.font = `400 ${13 * u}px "JetBrains Mono", monospace`;
   g.fillText('// CAR ANATOMY', pad, h - pad - 52 * u);
   const title = String((CAR && (CAR.trim || CAR.shortName)) || '').toUpperCase();
   let fs = 30 * u; g.font = `800 ${fs}px Syne, sans-serif`;
   const tw = g.measureText(title).width; if (tw > w - pad * 2) { fs *= (w - pad * 2) / tw; g.font = `800 ${fs}px Syne, sans-serif`; }   // fit narrow (phone) shots
   g.fillStyle = '#E0E0E0'; g.fillText(title, pad, h - pad - 18 * u);
-  g.fillStyle = '#888'; g.font = `400 ${12 * u}px "JetBrains Mono", monospace`;
+  g.fillStyle = '#D4D4D4'; g.font = `400 ${12 * u}px "JetBrains Mono", monospace`;
   g.fillText(line3, pad, h - pad);
   const name = ['car-anatomy', CAR && CAR.id, M.paintId !== 'original' && M.paintId, NIGHT.on && 'night'].filter(Boolean).join('-') + '.png';
   c.toBlob((blob) => {
@@ -2776,7 +2790,7 @@ function saveImage() {
 const M = {
   wheel: [], wheelOut: new THREE.Vector3(1, 0, 0), wheelTw: mkTw(0),
   mixer: null, doorAction: null, doorOpen: 1.333, doorTw: mkTw(0), doorObj: null, doorQ: null, doorHinge: null,
-  paintMats: [], paintFrom: new THREE.Color(), paintTo: new THREE.Color(), paintCur: new THREE.Color(), paintOrig: null, paintTw: mkTw(1), paintId: 'original',
+  paintMats: [], paintFrom: new THREE.Color(), paintTo: new THREE.Color(), paintCur: new THREE.Color(), paintOrig: null, paintTw: mkTw(1), paintId: 'original', paintDefault: 'original',
   exMats: [], exTw: mkTw(0),
   expTw: mkTw(0), expLast: 0, expCount: 0,      // exploded view: 0 assembled … 1 fully apart
   pts: {}, poses: {}, hotspots: [], labels: [], views: {}, paints: [], underLabel: '',
@@ -2896,6 +2910,7 @@ function initInspect(gltf, model, root, carBox) {
       M.paintOrig = M.paintMats[0].color.clone(); M.paintCur.copy(M.paintOrig); M.paintTo.copy(M.paintOrig);
       M.paints = (Pc.swatches && Pc.swatches.length ? Pc.swatches : [{ id: 'original', label: 'Original', swatch: '#111', color: null }])
         .map((s) => ({ id: s.id, label: s.label, sw: s.swatch || s.color || '#111', hex: s.color || null }));
+      if (Pc.default && M.paints.some((p) => p.id === Pc.default)) { M.paintDefault = Pc.default; snapPaint(Pc.default); }   // cars.js paint.default
       M.poses.paint = camPose(Pc.camera, [0, 0.8, 0], 32, 15, 12.5);
       const hood = new THREE.Vector3(0, carBox.min.y + (carBox.max.y - carBox.min.y) * 0.74, carBox.max.z - len * 0.2);
       hs.push({ view: 'paint', text: (Pc.hotspot && Pc.hotspot.label) || 'Paint', aria: 'Change the paint colour',
@@ -3249,8 +3264,6 @@ function assembleAll() {
     if (p.hasGhost) { for (const m of p.mats) { m.opacity = m.userData.o0; m.transparent = m.userData.t0; m.depthWrite = m.userData.dw0; } p.lastG = -1; }
   }
 }
-// cars.js inspect.startNight: Inspect opens in Night mode for that car, until the visitor picks Day or Night themselves
-const nightAuto = { on: false, touched: false };
 function enterInspect() {
   if (!ins.ready || ins.active) return;
   ins.active = true; ins.exiting = false; ins.view = 'home'; ins.inCabin = false;
@@ -3265,7 +3278,6 @@ function enterInspect() {
   document.body.style.overflow = 'hidden';
   stage.classList.add('is-inspecting');
   studioReveal(true);                       // the studio lights fade up again as you step in
-  if (INSP.startNight && NIGHT.lamps.length && !NIGHT.on && !nightAuto.touched) { setNight(true); nightAuto.on = true; }
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', '3D model of the car. Drag or use the arrow keys to orbit, plus and minus to zoom.');
   aGroup.style.opacity = 0;
@@ -3300,7 +3312,6 @@ async function exitInspect() {
   camera.fov = 30; camera.near = 0.1; camera.updateProjectionMatrix();
   M.hotspots.forEach((h) => { h.on = false; h.el.classList.add('is-off'); h.el.tabIndex = -1; });
   M.labels.forEach((l) => { l.on = false; l.el.classList.add('is-off'); });
-  if (nightAuto.on) { nightAuto.on = false; setNight(false, true); }   // back to the day-lit scroll story
   ins.active = false; ins.exiting = false; ins.view = 'home';
   stage.classList.remove('is-inspecting');
   canvas.removeAttribute('tabindex');
@@ -3315,7 +3326,8 @@ async function exitInspect() {
 /* --- cinematic: beauty shots with dips to black, cut to the soundtrack's clock --- */
 // [start, end] of each shot in seconds of the track (same order as M.cine); between shots the picture
 // fades out (0.3 s), holds black, and fades back in (0.45 s) with the camera already moving
-const CINE_CUTS = [[0, 3.3], [4.5, 9.9], [11.1, 16.5], [17.7, 23.1], [24.3, 29.7], [30.9, 36.3], [37.5, 40.9]];
+// a car can set its own in cars.js (anatomy.inspect.cinematic.cuts) to match its soundtrack
+const CINE_CUTS = (CINE && CINE.cuts) || [[0, 3.3], [4.5, 9.9], [11.1, 16.5], [17.7, 23.1], [24.3, 29.7], [30.9, 36.3], [37.5, 40.9]];
 const CINE_OUT = 0.3, CINE_IN = 0.45;
 const linear = (k) => k;
 function cineFade(to, sec) {
@@ -3438,10 +3450,16 @@ function openFromHash() {
 window.addEventListener('hashchange', openFromHash);
 openFromHash();                                                         // arriving from another car's page
 
-insEls.enter.addEventListener('click', enterInspect);
+// "Inspect car" opens with the car's Cinematic (where it has one); when the film ends, or on Stop / Esc,
+// you're left in the normal Inspect view. Started inside the click so the soundtrack is allowed to play.
+// Reduced motion, or a car without a soundtrack: straight into Inspect.
+insEls.enter.addEventListener('click', () => {
+  enterInspect();
+  if (M.cine && !reduceMotion) playCine();
+});
 insEls.exit.addEventListener('click', exitInspect);
 insEls.reset.addEventListener('click', resetView);
-$('#inspectNight').addEventListener('click', () => { nightAuto.touched = true; nightAuto.on = false; setNight(!NIGHT.on); announce(NIGHT.on ? 'Night: lights on.' : 'Day lighting.'); });
+$('#inspectNight').addEventListener('click', () => { setNight(!NIGHT.on); announce(NIGHT.on ? 'Night: lights on.' : 'Day lighting.'); });
 $('#inspectSave').addEventListener('click', saveImage);
 insEls.bar.forEach((b) => b.addEventListener('click', () => goTo(b.dataset.view)));
 

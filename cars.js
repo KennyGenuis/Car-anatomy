@@ -466,8 +466,13 @@ window.CAR_ANATOMY_CARS = [
       ],
 
       inspect: {
-        startNight: true,                                   // Inspect opens in Night mode for this car (Day is one click away)
         home: { target: [0, 0.85, 0], az: 38, el: 12, distance: 13.5 },
+        // Inspect → "Cinematic": narration over music (~47 s, not in the repo). cuts = [start, end] of each shot in seconds:
+        // shot 2 lands on "This is the BMW M4 Competition" (8.8 s), shot 6 on the beat drop (33 s)
+        cinematic: {
+          audio: 'audio/bmw-cinematic.m4a', title: 'BMW M4 Competition',
+          cuts: [[0, 8.3], [8.8, 14.2], [15.2, 20.6], [21.6, 26.9], [27.9, 32.6], [33.0, 39.4], [40.2, 46.6]],
+        },
         // node names as in the .glb (case, spaces, _ . - don't matter). hotspot.position left out = placed from the nodes.
         brakes: {
           wheelNodes: ['M4_2024_tire_pzero', 'M4_2024_wheels_m_black'],         // front driver-side tyre + rim
@@ -495,6 +500,7 @@ window.CAR_ANATOMY_CARS = [
         },
         paint: {
           material: 'M4_2024_paint',                        // the body-paint material shared by the painted panels
+          default: 'black',                                 // the car loads in this colour (a swatch id); "Original" is the model's own grey
           swatches: [
             { id: 'original', label: 'Original', swatch: '#5d6064', color: null },
             { id: 'black', label: 'Black', swatch: '#0c0d0f', color: '#0c0d0f' },
